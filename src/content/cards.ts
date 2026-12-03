@@ -42,7 +42,7 @@ export const CARDS: GameCard[] = [
       en: "An agent learns from rewards to predict your next move.",
     },
     icon: "rps",
-    href: null,
+    href: "/games/rps",
     mlType: "reinforcement",
     dataInput: "game-moves",
     hardware: "none",

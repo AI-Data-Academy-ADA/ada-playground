@@ -31,7 +31,7 @@ import {
   type Hardware,
   type IconName,
 } from "@/content/cards";
-import { UI, type Locale } from "@/lib/i18n";
+import { UI, withLocale, type Locale } from "@/lib/i18n";
 import { DROP, FLIP, QUICK } from "@/lib/motion";
 
 /** Front-side symbols. Replace these with custom artwork later. */
@@ -213,7 +213,7 @@ function CardBack({ card, locale, onFlip }: { card: GameCard; locale: Locale; on
           {UI.openSite[locale]} <ArrowUpRight className="size-4" />
         </a>
       ) : (
-        <Link href={card.href!} onClick={stop} className={`${ctaClass} cta`}>
+        <Link href={withLocale(card.href!, locale)} onClick={stop} className={`${ctaClass} cta`}>
           {UI.startGame[locale]} <ArrowRight className="size-4" />
         </Link>
       )}

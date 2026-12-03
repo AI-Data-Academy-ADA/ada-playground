@@ -8,7 +8,13 @@ export function toLocale(value: string | null | undefined): Locale {
   return (LOCALES as readonly string[]).includes(value ?? "") ? (value as Locale) : DEFAULT_LOCALE;
 }
 
+/** Adds ?lang= to an internal link when the page is not in the default language. */
+export function withLocale(href: string, locale: Locale): string {
+  return locale === DEFAULT_LOCALE ? href : `${href}${href.includes("?") ? "&" : "?"}lang=${locale}`;
+}
+
 export const UI = {
+  allGames: { de: "Alle Spiele", en: "All games" },
   groupBy: { de: "Sortieren nach", en: "Sort by" },
   soonLong: { de: "Bald verfügbar", en: "Coming soon" },
   startGame: { de: "Spiel starten", en: "Start game" },

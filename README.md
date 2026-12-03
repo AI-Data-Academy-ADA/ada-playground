@@ -21,6 +21,9 @@ docker compose up --build           # production build in Docker, http://localho
 | `src/components/table/RuleBook.tsx` | Sort options, drawn as a stapled rules booklet |
 | `src/components/table/LanguageCard.tsx` | Language switch, a card lying in the corner (`StaticCard.tsx`) |
 | `src/lib/i18n.ts` | Locales (de, en) and UI strings |
+| `src/lib/motion.ts` | Card animation timings |
+| `src/components/GameHeader.tsx` | Back link, title and description for a game page |
+| `src/games/rps/` | Rock, paper, scissors (reinforcement learning), ported from sensebox/React-Ardublockly PR #941. Route: `src/app/games/rps/page.tsx`, agent images: `public/rps/` |
 
 ## Adding a card
 
