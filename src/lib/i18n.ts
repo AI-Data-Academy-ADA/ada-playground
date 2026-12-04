@@ -17,7 +17,7 @@ export const UI = {
   allGames: { de: "Alle Spiele", en: "All games" },
   groupBy: { de: "Sortieren nach", en: "Sort by" },
   soonLong: { de: "Bald verfügbar", en: "Coming soon" },
-  startGame: { de: "Spiel starten", en: "Start game" },
+  startGame: { de: "Starten", en: "Start" },
   openSite: { de: "Seite öffnen", en: "Open site" },
   showDetails: { de: "Karte umdrehen", en: "Flip card" },
   code: { de: "Workshop-Code nötig", en: "Workshop code needed" },
