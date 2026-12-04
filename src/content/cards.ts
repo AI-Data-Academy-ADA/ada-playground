@@ -136,7 +136,7 @@ export const DATA_INPUTS: Record<DataInput, { label: Localized }> = {
   text: { label: { de: "Text", en: "Text" } },
   image: { label: { de: "Bilder", en: "Images" } },
   motion: { label: { de: "Bewegung", en: "Motion" } },
-  "game-moves": { label: { de: "Spielzüge", en: "Game moves" } },
+  "game-moves": { label: { de: "Anderes", en: "Other" } },
 };
 
 export const HARDWARE: Record<Hardware, { label: Localized }> = {
