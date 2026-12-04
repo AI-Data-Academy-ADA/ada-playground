@@ -20,7 +20,6 @@ export const UI = {
   startGame: { de: "Spiel starten", en: "Start game" },
   openSite: { de: "Seite öffnen", en: "Open site" },
   showDetails: { de: "Karte umdrehen", en: "Flip card" },
-  flipBack: { de: "Zurückdrehen", en: "Flip back" },
   code: { de: "Workshop-Code nötig", en: "Workshop code needed" },
   codeShort: { de: "Code", en: "Code" },
   hardware: { de: "Hardware", en: "Hardware" },

@@ -16,7 +16,6 @@ import {
   Monitor,
   Move3d,
   Rotate3d,
-  RotateCcw,
   Type,
   WandSparkles,
   Webcam,
@@ -169,14 +168,15 @@ export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, on
                 </Frame>
               </button>
 
-              {/* Back: details and call to action. Clicking anywhere but the button flips it back. */}
+              {/* Back: details and call to action. Clicking anywhere but the button, or Escape, flips it back. */}
               <div
                 inert={!flipped}
                 onClick={onFlip}
+                onKeyDown={(e) => e.key === "Escape" && onFlip()}
                 className="card-face absolute inset-0 cursor-pointer rounded-3xl [backface-visibility:hidden] [transform:rotateY(180deg)]"
               >
                 <Frame>
-                  <CardBack card={card} locale={locale} onFlip={onFlip} />
+                  <CardBack card={card} locale={locale} />
                 </Frame>
               </div>
             </motion.div>
@@ -211,7 +211,7 @@ function Frame({ filled = false, children }: { filled?: boolean; children: React
   );
 }
 
-function CardBack({ card, locale, onFlip }: { card: GameCard; locale: Locale; onFlip: () => void }) {
+function CardBack({ card, locale }: { card: GameCard; locale: Locale }) {
   const HwIcon = HARDWARE_ICONS[card.hardware];
   const DataIcon = DATA_ICONS[card.dataInput];
   const available = card.href !== null;
@@ -223,26 +223,10 @@ function CardBack({ card, locale, onFlip }: { card: GameCard; locale: Locale; on
 
   return (
     <div className="flex h-full w-full flex-col p-3.5 text-left">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h3 className="font-display text-[1.15rem] leading-tight font-bold text-ink">{card.title[locale]}</h3>
-          <p className="mt-0.5 text-[0.64rem] font-semibold tracking-wide text-(--accent-text) uppercase">
-            {card.topic[locale]}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onFlip();
-          }}
-          aria-label={UI.flipBack[locale]}
-          title={UI.flipBack[locale]}
-          className="grid size-7 shrink-0 place-items-center rounded-full bg-ink/6 text-ink/60 hover:bg-ink/10"
-        >
-          <RotateCcw className="size-3.5" />
-        </button>
-      </div>
+      <h3 className="font-display text-[1.15rem] leading-tight font-bold text-ink">{card.title[locale]}</h3>
+      <p className="mt-0.5 text-[0.64rem] font-semibold tracking-wide text-(--accent-text) uppercase">
+        {card.topic[locale]}
+      </p>
 
       <p className="mt-1.5 mb-2 line-clamp-3 min-h-0 text-[0.78rem] leading-snug text-ink/70">{card.blurb[locale]}</p>
 

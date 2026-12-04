@@ -88,7 +88,7 @@ export const CARDS: GameCard[] = [
     href: "https://blockly.sensebox.de/teachable/image",
     mlType: "supervised",
     dataInput: "image",
-    hardware: "webcam",
+    hardware: "sensebox",
   },
   {
     id: "spell",
