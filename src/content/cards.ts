@@ -151,7 +151,7 @@ export const GROUPINGS: Record<
   Exclude<GroupKey, "none">,
   { label: Localized; values: Record<string, { label: Localized }> }
 > = {
-  mlType: { label: { de: "Lernart", en: "ML type" }, values: ML_TYPES },
+  mlType: { label: { de: "Lernmethode", en: "ML type" }, values: ML_TYPES },
   dataInput: { label: { de: "Daten", en: "Data input" }, values: DATA_INPUTS },
   hardware: { label: { de: "Hardware", en: "Hardware" }, values: HARDWARE },
 };
