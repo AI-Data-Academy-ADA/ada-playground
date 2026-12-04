@@ -4,4 +4,4 @@ services:
     image: ghcr.io/ai-data-academy-ada/ada-playground:latest
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
