@@ -89,3 +89,94 @@
   box-shadow: -2px -2px 4px rgb(0 0 0 / 0.25);
 }
 
+
+/* ELIZA: an old green-phosphor terminal that fills the page. */
+.crt-screen,
+.crt-window {
+  --phosphor: #5cff8f;
+  color: var(--phosphor);
+  text-shadow:
+    0 0 2px color-mix(in srgb, var(--phosphor) 80%, transparent),
+    0 0 10px color-mix(in srgb, var(--phosphor) 35%, transparent);
+}
+.crt-screen {
+  background: radial-gradient(ellipse 120% 100% at 50% 45%, #0d2414 0%, #06100a 70%, #020503 100%);
+  cursor: text;
+}
+/* Scanlines and a curved-glass vignette, above the text but not in the way of clicks. */
+.crt-screen::before,
+.crt-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.crt-screen::before {
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 3px);
+}
+.crt-screen::after {
+  background: radial-gradient(ellipse 100% 90% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.55) 100%);
+  animation: crt-flicker 6s infinite steps(1);
+}
+@keyframes crt-flicker {
+  0%, 100% { opacity: 1; }
+  47% { opacity: 0.92; }
+  48% { opacity: 1; }
+  83% { opacity: 0.95; }
+  84% { opacity: 1; }
+}
+.crt-logo { text-shadow: 0 0 4px var(--phosphor), 0 0 16px color-mix(in srgb, var(--phosphor) 50%, transparent); }
+.crt-scroll {
+  scrollbar-color: color-mix(in srgb, var(--phosphor) 35%, transparent) transparent;
+  scrollbar-width: thin;
+}
+.crt-user { color: color-mix(in srgb, var(--phosphor) 70%, #fff); }
+.crt-dim { opacity: 0.6; }
+.crt-input {
+  color: inherit;
+  text-shadow: inherit;
+  caret-color: var(--phosphor);
+  caret-shape: block;
+}
+.crt-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -0.12em;
+  background: var(--phosphor);
+  animation: crt-blink 1s infinite steps(1);
+}
+@keyframes crt-blink {
+  50% { opacity: 0; }
+}
+
+/* Small floating terminals on top of the big one. */
+.crt-window {
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.25) 0 1px, transparent 1px 3px),
+    #071209;
+  border: 1px solid color-mix(in srgb, var(--phosphor) 55%, transparent);
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--phosphor) 18%, transparent),
+    0 18px 40px -10px rgb(0 0 0 / 0.85);
+}
+.crt-titlebar {
+  background: color-mix(in srgb, var(--phosphor) 85%, #000);
+  color: #04140a;
+  text-shadow: none;
+}
+.crt-window-rule { border-top: 1px dashed color-mix(in srgb, var(--phosphor) 40%, transparent); }
+.crt-link { cursor: pointer; }
+.crt-link:hover,
+.crt-link:focus-visible {
+  background: var(--phosphor);
+  color: #04140a;
+  text-shadow: none;
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crt-screen::after,
+  .crt-cursor { animation: none; }
+}

@@ -24,6 +24,7 @@ docker compose up --build           # production build in Docker, http://localho
 | `src/lib/motion.ts` | Card animation timings |
 | `src/components/GameHeader.tsx` | Back link, title and description for a game page |
 | `src/games/rps/` | Rock, paper, scissors (reinforcement learning), ported from sensebox/React-Ardublockly PR #941. Route: `src/app/games/rps/page.tsx`, agent images: `public/rps/` |
+| `src/games/eliza/` | ELIZA (rule-based chatbot), ported from the Perl module Chatbot::Eliza 1.04 in `eliza_ref/`. `eliza.ts` is the engine, `scripts/` holds the English and German DOCTOR scripts. Route: `src/app/games/eliza/page.tsx` |
 
 ## Adding a card
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { GROUPINGS, type GroupKey } from "@/content/cards";
 import { UI, type Locale } from "@/lib/i18n";
 
@@ -30,47 +31,58 @@ export function RuleBook({
       <div className="absolute inset-0 translate-x-[2px] translate-y-[1.5px] rounded-r-md rounded-l-sm bg-[#f4f2f7]" />
 
       {/* Cover */}
-      <div className="booklet-cover relative flex flex-col overflow-hidden rounded-l-sm rounded-r-md py-5 pr-5 pl-9 pb-24 lg:min-h-[330px] lg:pb-6">
+      <div className="booklet-cover relative flex flex-col overflow-hidden rounded-l-sm rounded-r-md py-5 pr-5 pl-9 pb-24 lg:pb-6">
         {/* Spine fold and staples */}
         <span className="booklet-spine absolute inset-y-0 left-0 w-5" aria-hidden />
         <span className="staple absolute top-[16%] left-[7px]" aria-hidden />
         <span className="staple absolute bottom-[16%] left-[7px] hidden lg:block" aria-hidden />
 
-        <h2 id="sort-heading" className="font-display text-[1.7rem] leading-none font-extrabold tracking-tight text-white">
-          {UI.groupBy[locale]}
-        </h2>
-        <span className="mt-2.5 block h-1 w-10 rounded-full bg-orange" aria-hidden />
+        {/* Panel with the heading and the sort buttons */}
+        <div className="rounded-lg bg-white p-3.5 shadow-[0_2px_0_rgb(0_0_0/0.15)]">
+          <h2 id="sort-heading" className="font-display text-xl leading-none font-extrabold tracking-tight text-ink">
+            {UI.groupBy[locale]}
+          </h2>
+          <span className="mt-2 block h-1 w-8 rounded-full bg-orange" aria-hidden />
 
-        {/* "Contents" panel with the sort options */}
-        <div className="mt-4 rounded-lg bg-white p-3 shadow-[0_2px_0_rgb(0_0_0/0.15)]">
-          <div
-            role="group"
-            aria-labelledby="sort-heading"
-            className="grid grid-cols-3 gap-1 lg:grid-cols-1"
-          >
-            {options.map((o, i) => {
+          <div role="group" aria-labelledby="sort-heading" className="mt-3.5 grid grid-cols-3 gap-2 lg:grid-cols-1">
+            {options.map((o) => {
               const active = group === o.key;
               return (
                 <button
                   key={o.key}
                   aria-pressed={active}
                   onClick={() => onGroup(active ? "none" : o.key)}
-                  className={`flex items-center justify-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[0.92rem] lg:justify-start transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-orange ${
-                    active ? "bg-orange font-semibold text-ink" : "text-ink/75 hover:bg-ink/5"
+                  className={`cursor-pointer rounded-lg border-2 px-1.5 py-2 text-center text-[0.85rem] font-semibold sm:px-3 sm:text-[0.92rem] transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-orange active:translate-y-[2px] active:shadow-none ${
+                    active
+                      ? "translate-y-[2px] border-[#d97a17] bg-orange text-ink shadow-none"
+                      : "border-indigo/25 bg-white text-indigo shadow-[0_2px_0_var(--color-indigo)] hover:border-indigo/50 hover:bg-indigo/5"
                   }`}
                 >
-                  <span
-                    className={`hidden size-5 shrink-0 place-items-center rounded-full font-display lg:grid text-[0.68rem] font-bold ${
-                      active ? "bg-ink text-white" : "bg-indigo/10 text-indigo"
-                    }`}
-                  >
-                    {i + 1}
-                  </span>
                   {o.label}
                 </button>
               );
             })}
           </div>
+        </div>
+
+        {/* Funding logos */}
+        <div className="mt-4 flex items-center justify-around gap-3 rounded-lg bg-white p-3 shadow-[0_2px_0_rgb(0_0_0/0.15)] lg:flex-col lg:items-start lg:gap-3.5">
+          <Image
+            src="/eu.png"
+            alt="Kofinanziert von der Europäischen Union"
+            width={4247}
+            height={891}
+            sizes="180px"
+            className="h-auto w-[45%] lg:w-full"
+          />
+          <Image
+            src="/mwike-nrw.png"
+            alt="Gefördert durch: Ministerium für Wirtschaft, Industrie, Klimaschutz und Energie des Landes Nordrhein-Westfalen"
+            width={1920}
+            height={577}
+            sizes="180px"
+            className="h-auto w-[45%] lg:w-full"
+          />
         </div>
 
         {/* Curled-up corner */}

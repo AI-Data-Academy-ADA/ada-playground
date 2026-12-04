@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
+import { useLayoutEffect, useRef } from "react";
+import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -12,7 +13,6 @@ import {
   Hand,
   Image as ImageIcon,
   Lock,
-  MessagesSquare,
   Monitor,
   Move3d,
   Rotate3d,
@@ -32,12 +32,12 @@ import {
   type IconName,
 } from "@/content/cards";
 import { UI, withLocale, type Locale } from "@/lib/i18n";
-import { DROP, FLIP, QUICK } from "@/lib/motion";
+import { DEAL_DELAY, DEAL_STAGGER, DEAL_STAGGER_NARROW, DEAL_WIDE_FROM, DROP, FLIP, QUICK } from "@/lib/motion";
 
-/** Front-side symbols. Replace these with custom artwork later. */
-const ICONS: Record<IconName, LucideIcon> = {
+/** Front-side symbols: an icon, or a string to show as a word instead. */
+const ICONS: Record<IconName, LucideIcon | string> = {
   rps: Hand,
-  eliza: MessagesSquare,
+  eliza: "ELIZA",
   turing: Bot,
   image: Camera,
   spell: WandSparkles,
@@ -83,58 +83,103 @@ export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, on
   const reduceMotion = useReducedMotion();
   const tilt = seeded(card.id) * 2.5; // resting tilt, ±2.5°
   const { accent } = ML_TYPES[card.mlType];
-  const Icon = ICONS[card.icon];
 
-  const initial = dealt
-    ? false
-    : reduceMotion
-      ? { opacity: 0 }
-      : { y: "-110vh", x: seeded(card.id, 1) * 120, rotate: seeded(card.id, 2) * 30 };
+  // Drop-in. The start point depends on where the card ends up on screen, so it is measured
+  // before the first paint: wide screens deal every card from above the top centre (they
+  // fan out), narrow screens fly each card in from the left at its own height.
+  const slotRef = useRef<HTMLDivElement>(null);
+  const dealX = useMotionValue(0);
+  const dealY = useMotionValue(0);
+  const dealRotate = useMotionValue(0);
+  const dealOpacity = useMotionValue(dealt ? 1 : 0);
+
+  useLayoutEffect(() => {
+    if (dealt) return; // regrouping remounts cards; only the first mount is dealt
+    const slot = slotRef.current!.getBoundingClientRect();
+    const wide = window.innerWidth >= DEAL_WIDE_FROM;
+    const delay = DEAL_DELAY + index * (wide ? DEAL_STAGGER : DEAL_STAGGER_NARROW);
+
+    if (reduceMotion) {
+      const fade = animate(dealOpacity, 1, { duration: 0.2, delay });
+      return () => fade.stop();
+    }
+
+    const cx = slot.left + slot.width / 2;
+    const cy = slot.top + slot.height / 2;
+    let x: number, y: number, rotate: number;
+    if (wide) {
+      x = window.innerWidth / 2 - cx;
+      y = -(cy + slot.height); // fully above the viewport
+      rotate = Math.max(-25, Math.min(25, x / 20)) + seeded(card.id, 2) * 6;
+    } else {
+      x = -(slot.right + 24); // fully off the left edge
+      y = 0;
+      rotate = -6 + seeded(card.id, 2) * 4;
+    }
+    // The card is drawn inside a scale(scale) box, so translate in unscaled units.
+    dealX.set(x / scale);
+    dealY.set(y / scale);
+    dealRotate.set(rotate);
+    dealOpacity.set(1);
+    const runs = [
+      animate(dealX, 0, { ...DROP, delay }),
+      animate(dealY, 0, { ...DROP, delay }),
+      animate(dealRotate, 0, { ...DROP, delay }),
+    ];
+    return () => runs.forEach((r) => r.stop());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on the first mount only
+  }, []);
 
   return (
-    <div style={{ width: SIZE * scale, height: SIZE * scale }}>
+    <div ref={slotRef} style={{ width: SIZE * scale, height: SIZE * scale }}>
       <div
         className={`tone-${accent} origin-top-left [perspective:1400px]`}
         style={{ width: SIZE, height: SIZE, transform: scale === 1 ? undefined : `scale(${scale})` }}
       >
-        {/* Drop-in, resting tilt and hover lift */}
+        {/* Drop-in */}
         <motion.div
           className="h-full w-full"
-          initial={initial}
-          animate={{ y: 0, x: 0, rotate: flipped ? 0 : tilt, opacity: 1 }}
-          whileHover={flipped ? undefined : { y: -10, rotate: 0, scale: 1.04 }}
-          transition={dealt ? QUICK : { ...DROP, delay: 0.25 + index * 0.13 }}
+          style={{ x: dealX, y: dealY, rotate: dealRotate, opacity: dealOpacity }}
         >
-          {/* Flip */}
+          {/* Resting tilt and hover lift */}
           <motion.div
-            className="relative h-full w-full [transform-style:preserve-3d]"
+            className="h-full w-full"
             initial={false}
-            animate={{ rotateY: flipped ? 180 : 0 }}
-            transition={reduceMotion ? { duration: 0 } : FLIP}
+            animate={{ rotate: flipped ? 0 : tilt }}
+            whileHover={flipped ? undefined : { y: -10, rotate: 0, scale: 1.04 }}
+            transition={QUICK}
           >
-            {/* Front: only the symbol */}
-            <button
-              type="button"
-              onClick={onFlip}
-              inert={flipped}
-              aria-label={`${card.title[locale]} – ${UI.showDetails[locale]}`}
-              className="card-face absolute inset-0 cursor-pointer rounded-3xl [backface-visibility:hidden] focus-visible:ring-4 focus-visible:ring-orange focus-visible:outline-none"
+            {/* Flip */}
+            <motion.div
+              className="relative h-full w-full [transform-style:preserve-3d]"
+              initial={false}
+              animate={{ rotateY: flipped ? 180 : 0 }}
+              transition={reduceMotion ? { duration: 0 } : FLIP}
             >
-              <Frame>
-                <Icon className="size-28 text-(--accent)" strokeWidth={1.4} aria-hidden />
-              </Frame>
-            </button>
+              {/* Front: only the symbol */}
+              <button
+                type="button"
+                onClick={onFlip}
+                inert={flipped}
+                aria-label={`${card.title[locale]} – ${UI.showDetails[locale]}`}
+                className="card-face absolute inset-0 cursor-pointer rounded-3xl [backface-visibility:hidden] focus-visible:ring-4 focus-visible:ring-orange focus-visible:outline-none"
+              >
+                <Frame filled>
+                  <FrontSymbol symbol={ICONS[card.icon]} />
+                </Frame>
+              </button>
 
-            {/* Back: details and call to action. Clicking anywhere but the button flips it back. */}
-            <div
-              inert={!flipped}
-              onClick={onFlip}
-              className="card-face absolute inset-0 cursor-pointer rounded-3xl [backface-visibility:hidden] [transform:rotateY(180deg)]"
-            >
-              <Frame>
-                <CardBack card={card} locale={locale} onFlip={onFlip} />
-              </Frame>
-            </div>
+              {/* Back: details and call to action. Clicking anywhere but the button flips it back. */}
+              <div
+                inert={!flipped}
+                onClick={onFlip}
+                className="card-face absolute inset-0 cursor-pointer rounded-3xl [backface-visibility:hidden] [transform:rotateY(180deg)]"
+              >
+                <Frame>
+                  <CardBack card={card} locale={locale} onFlip={onFlip} />
+                </Frame>
+              </div>
+            </motion.div>
           </motion.div>
         </motion.div>
       </div>
@@ -142,10 +187,25 @@ export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, on
   );
 }
 
-/** White card with a coloured outline inset from the edge. */
-function Frame({ children }: { children: React.ReactNode }) {
+/** Inset area on the white card: filled with the accent colour (front) or outlined in it (back). */
+function FrontSymbol({ symbol: SymbolIcon }: { symbol: LucideIcon | string }) {
+  if (typeof SymbolIcon === "string") {
+    return (
+      <span className="font-display text-5xl font-bold tracking-[0.08em] text-white" aria-hidden>
+        {SymbolIcon}
+      </span>
+    );
+  }
+  return <SymbolIcon className="size-28 text-white" strokeWidth={1.4} aria-hidden />;
+}
+
+function Frame({ filled = false, children }: { filled?: boolean; children: React.ReactNode }) {
   return (
-    <span className="absolute inset-2.5 flex items-center justify-center rounded-[18px] border-[3px] border-(--accent)">
+    <span
+      className={`absolute inset-2.5 flex items-center justify-center rounded-[18px] ${
+        filled ? "bg-(--accent)" : "border-[3px] border-(--accent)"
+      }`}
+    >
       {children}
     </span>
   );
