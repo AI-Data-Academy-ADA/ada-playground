@@ -38,8 +38,8 @@ export const CARDS: GameCard[] = [
     title: { de: "Schnick, Schnack, Schnuck", en: "Rock, Paper, Scissors" },
     topic: { de: "Bestärkendes Lernen", en: "Reinforcement learning" },
     blurb: {
-      de: "Ein Agent lernt aus Belohnungen, deine Züge vorherzusagen.",
-      en: "An agent learns from rewards to predict your next move.",
+      de: "Bringe einem Agenten bei wie man Schnick, Schnack, Schnuck gewinnt.",
+      en: "Teach an agent how to win at rock paper scissors.",
     },
     icon: "rps",
     href: "/games/rps",
@@ -52,8 +52,8 @@ export const CARDS: GameCard[] = [
     title: { de: "ELIZA", en: "ELIZA" },
     topic: { de: "Regelbasierter Chatbot", en: "Rule-based chatbot" },
     blurb: {
-      de: "Chatte mit einem der ältesten Chatbots – ganz ohne Lernen, nur mit Regeln.",
-      en: "Chat with one of the first chatbots – no learning, just rules.",
+      de: "Chatte mit einem Chatbot, der bereits 1966 entwickelt wurde.",
+      en: "Chat with a chatbot that was developed in 1966.",
     },
     icon: "eliza",
     href: "/games/eliza",
@@ -95,8 +95,8 @@ export const CARDS: GameCard[] = [
     title: { de: "Zaubersprüche", en: "Spells" },
     topic: { de: "Convolutional Neural Networks", en: "Convolutional neural networks" },
     blurb: {
-      de: "Schwinge die senseBox wie einen Zauberstab und bring ihr Zaubersprüche bei.",
-      en: "Wave the senseBox like a wand and teach it your spells.",
+      de: "Zaubere mit der senseBox MCU Eye.",
+      en: "Cast spells with the senseBox MCU Eye.",
     },
     icon: "spell",
     href: "https://blockly.sensebox.de/teachable/spell",
@@ -109,8 +109,8 @@ export const CARDS: GameCard[] = [
     title: { de: "Orientierungen", en: "Orientations" },
     topic: { de: "Entscheidungsbäume & Neuronale Netze", en: "Decision trees & neural networks" },
     blurb: {
-      de: "Erkenne, wie die senseBox gerade liegt – wie ein Paket mit „This side up“.",
-      en: "Detect how the senseBox is lying – like a parcel marked “This side up”.",
+      de: "Erkenne die Orientierung der senseBox MCU Eye.",
+      en: "Detect the orientation of the senseBox MCU Eye.",
     },
     icon: "orientation",
     href: "https://blockly.sensebox.de/teachable/orientation",
