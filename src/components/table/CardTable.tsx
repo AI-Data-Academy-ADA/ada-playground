@@ -68,6 +68,10 @@ export function CardTable() {
   const dealOrder = new Map(CARDS.map((c, i) => [c.id, i]));
 
   const sorted = group !== "none";
+  // Layout animations should only run when the arrangement changes. Without this, every
+  // re-render (e.g. flipping a card) re-measures all cards, and a stale measurement
+  // (e.g. after scrolling) makes cards slide in from the wrong place.
+  const layoutKey = `${group}-${locale}`;
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-clip">
@@ -101,6 +105,7 @@ export function CardTable() {
                 <motion.section
                   key={`${group}-${pile.key}`}
                   layout
+                  layoutDependency={layoutKey}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   aria-label={pile.label ?? undefined}
@@ -122,6 +127,7 @@ export function CardTable() {
                       <motion.li
                         key={card.id}
                         layoutId={card.id}
+                        layoutDependency={layoutKey}
                         transition={MOVE}
                       >
                         <PlayingCard
