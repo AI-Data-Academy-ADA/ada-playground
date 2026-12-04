@@ -140,7 +140,7 @@ export const DATA_INPUTS: Record<DataInput, { label: Localized }> = {
 };
 
 export const HARDWARE: Record<Hardware, { label: Localized }> = {
-  none: { label: { de: "Keine Hardware", en: "No hardware" } },
+  none: { label: { de: "Keine zusätzliche Hardware", en: "No additional hardware" } },
   webcam: { label: { de: "Webcam", en: "Webcam" } },
   sensebox: { label: { de: "senseBox MCU Eye", en: "senseBox MCU Eye" } },
 };
@@ -152,6 +152,6 @@ export const GROUPINGS: Record<
   { label: Localized; values: Record<string, { label: Localized }> }
 > = {
   mlType: { label: { de: "Lernmethode", en: "ML type" }, values: ML_TYPES },
-  dataInput: { label: { de: "Daten", en: "Data input" }, values: DATA_INPUTS },
+  dataInput: { label: { de: "Datentyp", en: "Datatype" }, values: DATA_INPUTS },
   hardware: { label: { de: "Hardware", en: "Hardware" }, values: HARDWARE },
 };

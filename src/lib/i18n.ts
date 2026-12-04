@@ -23,5 +23,5 @@ export const UI = {
   code: { de: "Workshop-Code nötig", en: "Workshop code needed" },
   codeShort: { de: "Code", en: "Code" },
   hardware: { de: "Hardware", en: "Hardware" },
-  data: { de: "Daten", en: "Data" },
+  data: { de: "Datentyp", en: "Datatype" },
 } satisfies Record<string, Localized>;
