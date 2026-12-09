@@ -4,7 +4,6 @@ import type { WinReason } from "./agent";
 type HexapawnTexts = {
   title: string;
   description: string;
-  rules: string;
   agent: string;
   you: string;
   youWon: string;
@@ -32,6 +31,22 @@ type HexapawnTexts = {
   allBoxes: (count: number) => string;
   boxLabel: (left: number, total: number) => string;
   reset: string;
+
+  /** The how-to-play slides shown on the first visit. */
+  intro: {
+    open: string;
+    close: string;
+    back: string;
+    next: string;
+    start: string;
+    boardTitle: string;
+    boardLead: string;
+    movesTitle: string;
+    movesAllowed: string;
+    movesBlocked: string;
+    winTitle: string;
+    winWays: Record<WinReason, string>;
+  };
 };
 
 export const HEXAPAWN_TEXTS: Record<Locale, HexapawnTexts> = {
@@ -39,8 +54,6 @@ export const HEXAPAWN_TEXTS: Record<Locale, HexapawnTexts> = {
     title: "Bauernschach",
     description:
       "Bauernschach ist wie normales Schach, nur mit ausschließlich Bauern auf einem 3×3 großen Feld. Spiele gegen einen Agenten, der mit bestärkendem Lernen nach und nach die beste Strategie erlernt.",
-    rules:
-      "Bauern ziehen ein Feld geradeaus auf ein leeres Feld oder schlagen schräg nach vorne. Du gewinnst, wenn ein Bauer die andere Seite erreicht, wenn du alle Bauern des Agenten schlägst oder wenn er nicht mehr ziehen kann.",
     agent: "Agent",
     you: "Du",
     youWon: "Du hast gewonnen!",
@@ -79,13 +92,30 @@ export const HEXAPAWN_TEXTS: Record<Locale, HexapawnTexts> = {
     allBoxes: (count) => `Alle gesehenen Situationen (${count})`,
     boxLabel: (left, total) => `Situation mit ${left} von ${total} Zügen`,
     reset: "Agent zurücksetzen",
+
+    intro: {
+      open: "So funktioniert Bauernschach",
+      close: "Schließen",
+      back: "Zurück",
+      next: "Weiter",
+      start: "Los geht's",
+      boardTitle: "Was ist Bauernschach?",
+      boardLead: "Bauernschach ist wie normales Schach, nur mit ausschließlich Bauern auf einem 3×3 großen Feld.",
+      movesTitle: "So ziehen die Bauern",
+      movesAllowed: "Ein Bauer zieht ein Feld geradeaus oder schlägt schräg nach vorne.",
+      movesBlocked: "Ein Bauer kann nicht geradeaus schlagen.",
+      winTitle: "So gewinnst du",
+      winWays: {
+        reachedGoal: "Ein Bauer erreicht die andere Seite.",
+        capturedAll: "Du schlägst alle Bauern des Gegners.",
+        blocked: "Der Gegner kann nicht mehr ziehen.",
+      },
+    },
   },
   en: {
     title: "Hexapawn",
     description:
       "This agent only knows the rules of hexapawn, but no strategy. Play against it – it learns something from every game it loses.",
-    rules:
-      "Pawns move one square straight ahead onto an empty square, or capture diagonally forward. You win if a pawn reaches the other side, if you capture all of the agent's pawns, or if it cannot move anymore.",
     agent: "Agent",
     you: "You",
     youWon: "You won!",
@@ -123,5 +153,24 @@ export const HEXAPAWN_TEXTS: Record<Locale, HexapawnTexts> = {
     allBoxes: (count) => `All seen situations (${count})`,
     boxLabel: (left, total) => `Situation with ${left} of ${total} moves`,
     reset: "Reset agent",
+
+    intro: {
+      open: "How to play hexapawn",
+      close: "Close",
+      back: "Back",
+      next: "Next",
+      start: "Let's go",
+      boardTitle: "What is hexapawn?",
+      boardLead: "Hexapawn is like regular chess, but with only pawns on a 3×3 board.",
+      movesTitle: "How pawns move",
+      movesAllowed: "A pawn moves one square straight ahead or captures diagonally forward.",
+      movesBlocked: "A pawn cannot capture straight ahead.",
+      winTitle: "How to win",
+      winWays: {
+        reachedGoal: "A pawn reaches the other side.",
+        capturedAll: "You capture all of the opponent's pawns.",
+        blocked: "The opponent cannot move anymore.",
+      },
+    },
   },
 };

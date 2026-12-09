@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Bot, ChessPawn, RotateCcw, Trophy } from "lucide-react";
+import { Bot, ChessPawn, CircleHelp, RotateCcw, Trophy } from "lucide-react";
 import { GameHeader } from "@/components/GameHeader";
 import { toLocale } from "@/lib/i18n";
 import {
@@ -28,6 +28,7 @@ import {
   type WinReason,
 } from "./agent";
 import { BeliefsPanel } from "./BeliefsPanel";
+import { IntroDialog, type IntroDialogHandle } from "./IntroDialog";
 import { HEXAPAWN_TEXTS } from "./translations";
 
 /** The agent opens its matchbox, then shows the drawn move, then plays it. */
@@ -76,6 +77,7 @@ export function HexapawnGame() {
   const [result, setResult] = useState<Result | null>(null);
   const [results, setResults] = useState<Player[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const intro = useRef<IntroDialogHandle>(null);
 
   function newGame() {
     clearTimeout(timer.current);
@@ -186,6 +188,7 @@ export function HexapawnGame() {
   return (
     <>
       <GameHeader locale={locale} title={t.title} description={t.description} />
+      <IntroDialog ref={intro} t={t.intro} />
 
       <div className="mx-auto grid w-full max-w-5xl gap-6 px-6 py-8 md:grid-cols-[minmax(0,1fr)_280px] md:items-start lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* Side by side from 768px (game left, beliefs right); on phones the beliefs come first, like in rock paper scissors. */}
@@ -367,7 +370,15 @@ export function HexapawnGame() {
             </div>
           )}
 
-          <p className="mt-6 max-w-md text-center text-xs text-white/50">{t.rules}</p>
+          <button
+            type="button"
+            data-testid="hexapawn-intro-open"
+            onClick={() => intro.current?.open()}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-white/60 hover:bg-white/5 hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-orange"
+          >
+            <CircleHelp className="size-4" aria-hidden />
+            {t.intro.open}
+          </button>
         </section>
 
         <BeliefsPanel
