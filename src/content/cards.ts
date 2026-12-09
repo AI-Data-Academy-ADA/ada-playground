@@ -53,8 +53,8 @@ export const CARDS: GameCard[] = [
     title: { de: "Bauernschach", en: "Hexapawn" },
     topic: { de: "Bestärkendes Lernen", en: "Reinforcement learning" },
     blurb: {
-      de: "Spiele Bauernschach mit einem Agenten. Der Agent spielt zuerst zufällig, erlernt aber mit jedem verlorenen Spiel die beste Strategie. Wie lange gewinnst du gegen den Agenten?",
-      en: "Play hexapawn with an agent. The agent starts out playing randomly, but learns the best strategy with every lost game. How long can you win against the agent?",
+      de: "Spiele Bauernschach mit einem Agenten. Der Agent spielt zuerst zufällig, verbessert aber mit jedem verlorenen Spiel seine Strategie. Wie lange gewinnst du gegen den Agenten?",
+      en: "Play hexapawn with an agent. The agent starts out playing randomly, but improves its strategy with every lost game. How long can you win against the agent?",
     },
     icon: "hexapawn",
     href: "/games/hexapawn",
@@ -151,7 +151,7 @@ export const DATA_INPUTS: Record<DataInput, { label: Localized }> = {
   text: { label: { de: "Text", en: "Text" } },
   image: { label: { de: "Bilder", en: "Images" } },
   motion: { label: { de: "Bewegung", en: "Motion" } },
-  "game-moves": { label: { de: "Anderes", en: "Other" } },
+  "game-moves": { label: { de: "Spiel", en: "Game" } },
 };
 
 export const HARDWARE: Record<Hardware, { label: Localized }> = {
