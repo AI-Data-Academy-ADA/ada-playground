@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   Bot,
   Camera,
+  ChessPawn,
   Cpu,
   Gamepad2,
   Hand,
@@ -36,6 +37,7 @@ import { DEAL_DELAY, DEAL_STAGGER, DEAL_STAGGER_NARROW, DEAL_WIDE_FROM, DROP, FL
 /** Front-side symbols: an icon, or a string to show as a word instead. */
 const ICONS: Record<IconName, LucideIcon | string> = {
   rps: Hand,
+  hexapawn: ChessPawn,
   eliza: "ELIZA",
   turing: Bot,
   image: Camera,
@@ -70,7 +72,10 @@ type Props = {
   index: number;
   /** True once the initial deal has happened; regrouping must not replay the drop. */
   dealt: boolean;
-  /** 1 = full size (280px). Smaller cards scale as a whole so the back stays legible. */
+  /**
+   * 1 = full size (280px). Smaller cards scale as a whole so the back stays legible.
+   * The table may shrink all cards further with the CSS variable --card-scale (per screen size).
+   */
   scale?: number;
   flipped: boolean;
   onFlip: () => void;
@@ -115,9 +120,11 @@ export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, on
       y = 0;
       rotate = -6 + seeded(card.id, 2) * 4;
     }
-    // The card is drawn inside a scale(scale) box, so translate in unscaled units.
-    dealX.set(x / scale);
-    dealY.set(y / scale);
+    // The card is drawn inside a scaled box, so translate in unscaled units. The slot's
+    // width gives the real scale, including the table's --card-scale.
+    const drawnScale = slot.width / SIZE;
+    dealX.set(x / drawnScale);
+    dealY.set(y / drawnScale);
     dealRotate.set(rotate);
     dealOpacity.set(1);
     const runs = [
@@ -130,10 +137,16 @@ export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, on
   }, []);
 
   return (
-    <div ref={slotRef} style={{ width: SIZE * scale, height: SIZE * scale }}>
+    <div
+      ref={slotRef}
+      style={{
+        width: `calc(${SIZE * scale}px * var(--card-scale, 1))`,
+        height: `calc(${SIZE * scale}px * var(--card-scale, 1))`,
+      }}
+    >
       <div
         className={`tone-${accent} origin-top-left [perspective:1400px]`}
-        style={{ width: SIZE, height: SIZE, transform: scale === 1 ? undefined : `scale(${scale})` }}
+        style={{ width: SIZE, height: SIZE, transform: `scale(calc(${scale} * var(--card-scale, 1)))` }}
       >
         {/* Drop-in */}
         <motion.div
@@ -228,7 +241,7 @@ function CardBack({ card, locale }: { card: GameCard; locale: Locale }) {
         {card.topic[locale]}
       </p>
 
-      <p className="mt-1.5 mb-2 line-clamp-3 min-h-0 text-[0.78rem] leading-snug text-ink/70">{card.blurb[locale]}</p>
+      <p className="mt-1.5 mb-1.5 line-clamp-6 min-h-0 text-[0.72rem] leading-[1.3] text-ink/70">{card.blurb[locale]}</p>
 
       <div className="mt-auto flex flex-nowrap gap-1 pb-2.5 text-[0.66rem] whitespace-nowrap text-ink/75">
         <Chip title={UI.hardware[locale]}>

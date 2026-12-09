@@ -92,7 +92,13 @@ export function CardTable() {
           <RuleBook locale={locale} group={group} onGroup={(g) => setParam("group", g === "none" ? null : g)} />
         </aside>
 
-        <main className="relative z-0 min-w-0 flex-1 pb-6 lg:pb-16">
+        {/* Unsorted, the cards are smaller on wide screens, so all of them fit on one screen (four per row).
+            Sorted piles are already drawn smaller, so shrinking them further would make the card backs unreadable. */}
+        <main
+          className={`relative z-0 min-w-0 flex-1 pb-6 lg:pb-16 ${
+            sorted ? "" : "xl:[--card-scale:0.8] 2xl:[--card-scale:0.9]"
+          }`}
+        >
           <LayoutGroup>
             <div
               className={

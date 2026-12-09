@@ -23,6 +23,11 @@ export function BeliefsTable({
   onReset: () => void;
   t: Texts;
 }) {
+  // The beliefs start out uniform; any rating moves at least one probability away from that.
+  const hasLearned = MOVES.some((userMove) =>
+    MOVES.some((agentMove) => Math.abs(beliefs[userMove][agentMove] - 1 / MOVES.length) > 1e-9),
+  );
+
   return (
     <section aria-labelledby="beliefs-title" className="rounded-2xl border border-white/10 p-5">
       <h2 id="beliefs-title" className="text-xs font-semibold tracking-[0.15em] text-white/60 uppercase">
@@ -79,14 +84,17 @@ export function BeliefsTable({
         })}
       </div>
 
-      <button
-        type="button"
-        onClick={onReset}
-        className="mt-4 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-white/60 hover:bg-white/5 hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-orange"
-      >
-        <RotateCcw className="size-3.5" aria-hidden />
-        {t.reset}
-      </button>
+      {/* Only once there is something to forget: a rating has moved a probability away from the start. */}
+      {hasLearned && (
+        <button
+          type="button"
+          onClick={onReset}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-white/60 hover:bg-white/5 hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-orange"
+        >
+          <RotateCcw className="size-3.5" aria-hidden />
+          {t.reset}
+        </button>
+      )}
     </section>
   );
 }

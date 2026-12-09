@@ -11,6 +11,7 @@ export type Hardware = "none" | "webcam" | "sensebox";
 
 export type IconName =
   | "rps"
+  | "hexapawn"
   | "eliza"
   | "turing"
   | "image"
@@ -43,6 +44,20 @@ export const CARDS: GameCard[] = [
     },
     icon: "rps",
     href: "/games/rps",
+    mlType: "reinforcement",
+    dataInput: "game-moves",
+    hardware: "none",
+  },
+  {
+    id: "hexapawn",
+    title: { de: "Bauernschach", en: "Hexapawn" },
+    topic: { de: "Bestärkendes Lernen", en: "Reinforcement learning" },
+    blurb: {
+      de: "Spiele Bauernschach mit einem Agenten. Der Agent spielt zuerst zufällig, erlernt aber mit jedem verlorenen Spiel die beste Strategie. Wie lange gewinnst du gegen den Agenten?",
+      en: "Play hexapawn with an agent. The agent starts out playing randomly, but learns the best strategy with every lost game. How long can you win against the agent?",
+    },
+    icon: "hexapawn",
+    href: "/games/hexapawn",
     mlType: "reinforcement",
     dataInput: "game-moves",
     hardware: "none",

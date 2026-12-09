@@ -22,7 +22,7 @@ export function GameHeader({
         {UI.allGames[locale]}
       </Link>
       <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">{title}</h1>
-      <p className="mt-2 max-w-2xl text-white/70">{description}</p>
+      <p className="mt-2 text-white/70">{description}</p>
     </header>
   );
 }
