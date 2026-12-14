@@ -17,6 +17,7 @@ import {
   Monitor,
   Move3d,
   Rotate3d,
+  Server,
   Type,
   WandSparkles,
   Webcam,
@@ -43,6 +44,7 @@ const ICONS: Record<IconName, LucideIcon | string> = {
   image: Camera,
   spell: WandSparkles,
   orientation: Rotate3d,
+  datacenter: Server,
 };
 
 const HARDWARE_ICONS: Record<Hardware, LucideIcon> = {

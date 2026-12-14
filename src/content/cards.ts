@@ -16,7 +16,8 @@ export type IconName =
   | "turing"
   | "image"
   | "spell"
-  | "orientation";
+  | "orientation"
+  | "datacenter";
 
 export type GameCard = {
   id: string;
@@ -132,6 +133,20 @@ export const CARDS: GameCard[] = [
     mlType: "supervised",
     dataInput: "motion",
     hardware: "sensebox",
+  },
+  {
+    id: "data-center-tycoon",
+    title: { de: "AI Data Center Tycoon", en: "AI Data Center Tycoon" },
+    topic: { de: "Ressourcen von KI", en: "Resources of AI" },
+    blurb: {
+      de: "Baue dein eigenes KI-Rechenzentrum auf und behalte Strom, Wasser, Kühlung und CO₂ im Blick. Das Spiel kannst du auch herunterladen und offline spielen.",
+      en: "Build your own AI data center and keep an eye on power, water, cooling and CO₂. You can also download the game to play offline. The game is in German.",
+    },
+    icon: "datacenter",
+    href: "/games/data-center-tycoon",
+    mlType: "generative",
+    dataInput: "game-moves",
+    hardware: "none",
   },
 ];
 
