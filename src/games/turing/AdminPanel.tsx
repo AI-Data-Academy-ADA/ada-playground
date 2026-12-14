@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { GameHeader } from "@/components/GameHeader";
-import { toLocale, type Locale } from "@/lib/i18n";
+import { toLocale, withLocale, type Locale } from "@/lib/i18n";
 import { ApiFailure, api } from "./api";
 import { TURING_TEXTS } from "./translations";
 import type { CodeInfo } from "./types";
@@ -30,7 +31,8 @@ const ADMIN_TEXTS = {
     revoke: "Sperren",
     revokeConfirm: (code: string) => `Code ${code} wirklich sperren? Wer ihn benutzt, kann danach nicht mehr spielen.`,
     status: { active: "aktiv", expired: "abgelaufen", revoked: "gesperrt" },
-    toGame: "Zum Spiel",
+    toGame: "Zurück zur Code-Eingabe",
+    logout: "Abmelden",
   },
   en: {
     title: "Workshop codes",
@@ -53,7 +55,8 @@ const ADMIN_TEXTS = {
     revoke: "Revoke",
     revokeConfirm: (code: string) => `Really revoke ${code}? Players using it can no longer play.`,
     status: { active: "active", expired: "expired", revoked: "revoked" },
-    toGame: "To the game",
+    toGame: "Back to entering a code",
+    logout: "Log out",
   },
 } satisfies Record<Locale, unknown>;
 
@@ -111,6 +114,18 @@ export function AdminPanel() {
     }
   }
 
+  async function logout() {
+    setError(null);
+    try {
+      await api("access", "DELETE");
+      setCodes(null);
+      setCreated(null);
+      setIsAdmin(false);
+    } catch (err) {
+      fail(err);
+    }
+  }
+
   async function create(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -152,6 +167,15 @@ export function AdminPanel() {
         )}
 
         {isAdmin === false && (
+          <Link
+            href={withLocale("/games/turing", locale)}
+            className={`self-start rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 ${focusRing}`}
+          >
+            {a.toGame}
+          </Link>
+        )}
+
+        {isAdmin === false && (
           <form onSubmit={login} className="flex flex-col gap-3 rounded-2xl border border-white/10 p-6 sm:flex-row">
             <input
               type="password"
@@ -171,6 +195,15 @@ export function AdminPanel() {
 
         {isAdmin && (
           <>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={logout}
+                className={`rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 ${focusRing}`}
+              >
+                {a.logout}
+              </button>
+            </div>
             <form onSubmit={create} className="flex flex-col gap-4 rounded-2xl border border-white/10 p-6">
               <h2 className="font-display text-xl font-bold">{a.create}</h2>
               <label className="flex flex-col gap-1 text-sm text-white/70">

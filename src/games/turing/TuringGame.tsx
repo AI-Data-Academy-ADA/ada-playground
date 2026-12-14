@@ -245,8 +245,6 @@ export function TuringGame() {
         <Page locale={locale} t={t} action={accountMenu}>
           <Lobby
             t={t}
-            locale={locale}
-            me={me}
             error={error}
             onStart={() => act({ action: "queue" })}
           />
@@ -300,17 +298,15 @@ function Gate({
 }: {
   t: Texts;
   error: string | null;
-  onSubmit: (body: { code: string } | { adminPassword: string }) => Promise<void>;
+  onSubmit: (body: { code: string }) => Promise<void>;
 }) {
   const [code, setCode] = useState("");
-  const [admin, setAdmin] = useState(false);
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: FormEvent, body: { code: string } | { adminPassword: string }) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    await onSubmit(body);
+    await onSubmit({ code });
     setBusy(false);
   }
 
@@ -318,7 +314,7 @@ function Gate({
     <section className="rounded-2xl border border-white/10 p-6">
       <h2 className="font-display text-2xl font-bold text-white">{t.gate.title}</h2>
       <p className="mt-2 text-white/70">{t.gate.lead}</p>
-      <form onSubmit={(e) => submit(e, { code })} className="mt-6 flex flex-col gap-3">
+      <form onSubmit={submit} className="mt-6 flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-white/70">
           {t.gate.codeLabel}
           <input
@@ -338,47 +334,16 @@ function Gate({
         </button>
       </form>
 
-      <div className="mt-8 border-t border-white/10 pt-4">
-        <button
-          type="button"
-          aria-expanded={admin}
-          onClick={() => setAdmin((v) => !v)}
-          className={`rounded text-sm text-white/50 hover:text-white ${focusRing}`}
-        >
-          {t.gate.adminToggle}
-        </button>
-        {admin && (
-          <form onSubmit={(e) => submit(e, { adminPassword: password })} className="mt-3 flex flex-col gap-3 sm:flex-row">
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-label={t.gate.adminPassword}
-              placeholder={t.gate.adminPassword}
-              autoComplete="current-password"
-              required
-              className="flex-1 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-white outline-none focus:border-purple"
-            />
-            <button type="submit" disabled={busy} className={quietButton}>
-              {t.gate.adminSubmit}
-            </button>
-          </form>
-        )}
-      </div>
     </section>
   );
 }
 
 function Lobby({
   t,
-  locale,
-  me,
   error,
   onStart,
 }: {
   t: Texts;
-  locale: Locale;
-  me: MeResponse;
   error: string | null;
   onStart: () => Promise<unknown>;
 }) {
@@ -425,13 +390,6 @@ function Lobby({
         )}
       </section>
 
-      {me.access === "admin" && (
-        <p className="text-sm text-white/50">
-          <Link href={withLocale("/games/turing/admin", locale)} className={`rounded underline hover:text-white ${focusRing}`}>
-            {t.lobby.adminPanel}
-          </Link>
-        </p>
-      )}
     </div>
   );
 }

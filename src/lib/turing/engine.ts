@@ -12,8 +12,12 @@ import * as db from "./db";
  * Players poll about once a second, so that is often enough.
  */
 
-/** Share of players who are meant to get the AI. The others get a human if one is free in time. */
+/** Share of games in a workshop that are meant to be against the AI. The others get a human if one is free in time. */
 const AI_SHARE = Number(process.env.TURING_AI_SHARE ?? 0.5);
+/** However a workshop's games went so far, each player has at least this chance of either kind. */
+const MIN_CHANCE = 0.2;
+/** How far each game the workshop is off the target share moves the chance. */
+const CHANCE_PER_GAME = 0.15;
 /** A searching player who has not polled for this long has closed the page. */
 const STALE_MS = 8_000;
 /** How long a finished game stays around so both players can see the result. */
@@ -191,6 +195,27 @@ function codeHasRoom(code: string, playerId: string): boolean {
   return info.games + open < info.maxGames;
 }
 
+/**
+ * The chance that the next player of a workshop is meant for the AI. It leans towards whichever kind
+ * the workshop has had too few of, so its games stay close to AI_SHARE overall, but never leaves
+ * [MIN_CHANCE, 1 - MIN_CHANCE], so a player can never be sure. Games count per player, and tickets
+ * still searching count with the kind they were meant for.
+ */
+function aiChance(code: string | null, playerId: string): number {
+  const clamp = (p: number) => Math.min(1 - MIN_CHANCE, Math.max(MIN_CHANCE, p));
+  if (!code) return clamp(AI_SHARE);
+  const info = db.findCode(code);
+  let games = info?.games ?? 0;
+  let aiGames = info?.aiGames ?? 0;
+  for (const t of state.tickets.values()) {
+    if (t.code !== code || t.playerId === playerId) continue;
+    games++;
+    if (t.target === "ai") aiGames++;
+  }
+  const missingAiGames = AI_SHARE * games - aiGames;
+  return clamp(AI_SHARE + CHANCE_PER_GAME * missingAiGames);
+}
+
 /** Puts a player into the queue. The coin decides now whether they should meet a human or the AI. */
 export function enqueue(playerId: string, userId: number | null, code: string | null): "code-used-up" | null {
   tick();
@@ -205,7 +230,7 @@ export function enqueue(playerId: string, userId: number | null, code: string | 
   state.tickets.set(playerId, {
     playerId,
     code,
-    target: Math.random() < AI_SHARE ? "ai" : "human",
+    target: Math.random() < aiChance(code, playerId) ? "ai" : "human",
     since: now,
     revealAt: now + randomBetween(RULES.searchMinMs, RULES.searchMaxMs),
   });

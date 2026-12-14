@@ -12,9 +12,6 @@ type TuringTexts = {
     lead: string;
     codeLabel: string;
     submit: string;
-    adminToggle: string;
-    adminPassword: string;
-    adminSubmit: string;
   };
 
   lobby: {
@@ -23,7 +20,6 @@ type TuringTexts = {
     pointsTitle: string;
     points: string[];
     start: string;
-    adminPanel: string;
   };
 
   account: {
@@ -118,9 +114,6 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
       lead: "Dieses Spiel nutzt ein echtes Sprachmodell. Deshalb brauchst du einen Code von deinem Workshop.",
       codeLabel: "Code",
       submit: "Los geht's",
-      adminToggle: "Admin-Zugang",
-      adminPassword: "Admin-Passwort",
-      adminSubmit: "Als Admin anmelden",
     },
     lobby: {
       howTitle: "So geht's",
@@ -132,7 +125,6 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
       pointsTitle: "Punkte",
       points: ["1 Punkt, wenn du richtig rätst.", "1 Punkt, wenn dein Gegenüber dich für eine KI hält."],
       start: "Spiel starten",
-      adminPanel: "Codes verwalten",
     },
     account: {
       openLogin: "Anmelden",
@@ -240,9 +232,6 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
       lead: "This game uses a real language model, so you need a code from your workshop.",
       codeLabel: "Code",
       submit: "Let's go",
-      adminToggle: "Admin access",
-      adminPassword: "Admin password",
-      adminSubmit: "Log in as admin",
     },
     lobby: {
       howTitle: "How it works",
@@ -254,7 +243,6 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
       pointsTitle: "Points",
       points: ["1 point for a correct guess.", "1 point if your opponent thinks you are an AI."],
       start: "Start game",
-      adminPanel: "Manage codes",
     },
     account: {
       openLogin: "Log in",
