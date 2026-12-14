@@ -47,7 +47,7 @@ export async function POST(request: Request) {
 async function loggedIn(playerId: string, userId: number) {
   await startSession(userId);
   touchPlayer(playerId, userId);
-  const points = takeUnsavedScore(playerId);
-  if (points > 0) addScore(userId, points, 0);
+  const { points, games } = takeUnsavedScore(playerId);
+  if (games > 0) addScore(userId, points, games);
   return Response.json({ ok: true });
 }

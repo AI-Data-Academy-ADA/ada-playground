@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Bot, Check, SendHorizontal, User, X } from "lucide-react";
 import { GameHeader } from "@/components/GameHeader";
 import { toLocale, withLocale, type Locale } from "@/lib/i18n";
-import { AccountBox } from "./AccountBox";
+import { AccountMenu } from "./AccountMenu";
 import { ApiFailure, api } from "./api";
 import { TURING_TEXTS, type Texts } from "./translations";
 import { RULES, type ChatMessage, type Kind, type MeResponse, type PlayResponse, type PlayView } from "./types";
@@ -63,6 +63,7 @@ export function TuringGame() {
   const [play, setPlay] = useState<PlayView | null>(null);
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const showError = useCallback(
     (e: unknown) => setError(t.errors[e instanceof ApiFailure ? e.code : "network"]),
@@ -178,6 +179,20 @@ export function TuringGame() {
   }
 
   const leave = () => act({ action: "leave" });
+  const accountMenu = (
+    <AccountMenu
+      t={t}
+      me={me}
+      open={accountOpen}
+      onOpenChange={setAccountOpen}
+      onChange={loadMe}
+      onLeaveAccess={async () => {
+        await api("access", "DELETE").catch(showError);
+        setAccountOpen(false);
+        await loadMe();
+      }}
+    />
+  );
 
   switch (play?.phase) {
     case "searching":
@@ -209,36 +224,31 @@ export function TuringGame() {
       return <Guess t={t} view={play} now={now} onGuess={(guess) => act({ action: "guess", guess })} />;
     case "result":
       return (
-        <Page locale={locale} t={t}>
+        <Page locale={locale} t={t} action={accountMenu}>
           <Result
             t={t}
             view={play}
             me={me}
             onAgain={() => act({ action: "queue" })}
-            onAccountChange={loadMe}
+            onLogin={() => setAccountOpen(true)}
           />
         </Page>
       );
     case "aborted":
       return (
-        <Page locale={locale} t={t}>
+        <Page locale={locale} t={t} action={accountMenu}>
           <Aborted t={t} reason={play.reason} onAgain={() => act({ action: "queue" })} onBack={leave} />
         </Page>
       );
     default:
       return (
-        <Page locale={locale} t={t}>
+        <Page locale={locale} t={t} action={accountMenu}>
           <Lobby
             t={t}
             locale={locale}
             me={me}
             error={error}
             onStart={() => act({ action: "queue" })}
-            onAccountChange={loadMe}
-            onLeaveAccess={async () => {
-              await api("access", "DELETE").catch(showError);
-              await loadMe();
-            }}
           />
         </Page>
       );
@@ -247,11 +257,11 @@ export function TuringGame() {
 
 /* ---------- Layouts ---------- */
 
-/** Normal page with header: code entry, lobby, result. */
-function Page({ locale, t, children }: { locale: Locale; t: Texts; children: ReactNode }) {
+/** Normal page with header: code entry, lobby, result. `action` goes top right (the account menu). */
+function Page({ locale, t, action, children }: { locale: Locale; t: Texts; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="tone-purple flex flex-1 flex-col">
-      <GameHeader locale={locale} title={t.title} description={t.description} />
+      <GameHeader locale={locale} title={t.title} action={action} />
       <main className="mx-auto w-full max-w-xl px-6 py-8">{children}</main>
     </div>
   );
@@ -365,16 +375,12 @@ function Lobby({
   me,
   error,
   onStart,
-  onAccountChange,
-  onLeaveAccess,
 }: {
   t: Texts;
   locale: Locale;
   me: MeResponse;
   error: string | null;
   onStart: () => Promise<unknown>;
-  onAccountChange: () => Promise<unknown>;
-  onLeaveAccess: () => Promise<unknown>;
 }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -419,39 +425,52 @@ function Lobby({
         )}
       </section>
 
-      <AccountBox t={t} me={me} onChange={onAccountChange} />
-
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/50">
-        <span>{me.access === "admin" ? t.lobby.adminAccess : t.lobby.workshop(me.accessLabel ?? "")}</span>
-        {me.access === "admin" && (
+      {me.access === "admin" && (
+        <p className="text-sm text-white/50">
           <Link href={withLocale("/games/turing/admin", locale)} className={`rounded underline hover:text-white ${focusRing}`}>
             {t.lobby.adminPanel}
           </Link>
-        )}
-        <button type="button" onClick={onLeaveAccess} className={`rounded underline hover:text-white ${focusRing}`}>
-          {t.lobby.leaveAccess}
-        </button>
-      </p>
+        </p>
+      )}
     </div>
   );
 }
 
+/** Shows text with **these parts** in bold. */
+function WithBold({ text }: { text: string }) {
+  return text.split("**").map((part, i) => (i % 2 ? <strong key={i} className="font-bold text-white">{part}</strong> : part));
+}
+
 function Searching({ t, since, now, onCancel }: { t: Texts; since: number; now: number; onCancel: () => void }) {
   const elapsed = Math.max(0, Math.floor((now - since) / 1000));
+  // Fills over the longest possible search; a match usually comes before it is full.
+  const progress = Math.min(100, Math.round(((now - since) / RULES.searchMaxMs) * 100));
   return (
     <>
-      <div className="relative grid size-40 place-items-center" aria-hidden>
-        <span className="absolute inset-0 animate-ping rounded-full bg-purple/25 [animation-duration:2s]" />
-        <span className="absolute inset-6 animate-ping rounded-full bg-purple/30 [animation-delay:0.6s] [animation-duration:2s]" />
-        <span className="relative grid size-20 place-items-center rounded-full bg-purple text-white shadow-[0_0_40px] shadow-purple/50">
-          <span className="font-display text-xl font-bold">?</span>
-        </span>
-      </div>
-      <h2 className="mt-10 font-display text-3xl font-bold" aria-live="polite">
+      <h2 className="font-display text-3xl font-bold" aria-live="polite">
         {t.searching.title}
       </h2>
       <p className="mt-2 font-mono text-lg text-white/60 tabular-nums">{mmss(elapsed)}</p>
-      <p className="mt-4 max-w-sm text-white/70">{t.searching.lead}</p>
+      <div
+        role="progressbar"
+        aria-label={t.searching.title}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress}
+        className="mt-4 h-3 w-64 overflow-hidden rounded-full bg-white/10"
+      >
+        <div
+          className="h-full rounded-full bg-purple shadow-[0_0_20px] shadow-purple/50 transition-[width] duration-1000 ease-linear"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+      <div className="mt-8 flex max-w-sm flex-col gap-3 text-white/70">
+        {t.intro.map((paragraph) => (
+          <p key={paragraph}>
+            <WithBold text={paragraph} />
+          </p>
+        ))}
+      </div>
       <button type="button" onClick={onCancel} className={`${quietButton} mt-10`}>
         {t.searching.cancel}
       </button>
@@ -471,11 +490,13 @@ function Countdown({ t, startsAt, now }: { t: Texts; startsAt: number; now: numb
       >
         {left}
       </p>
-      <ul className="mt-8 flex flex-col gap-2 text-lg text-white/85">
-        {t.countdown.rules.map((rule) => (
-          <li key={rule}>{rule}</li>
+      <div className="mt-8 flex max-w-md flex-col gap-4 text-lg text-white/85">
+        {t.intro.map((paragraph) => (
+          <p key={paragraph}>
+            <WithBold text={paragraph} />
+          </p>
         ))}
-      </ul>
+      </div>
     </>
   );
 }
@@ -690,13 +711,13 @@ function Result({
   view,
   me,
   onAgain,
-  onAccountChange,
+  onLogin,
 }: {
   t: Texts;
   view: Extract<PlayView, { phase: "result" }>;
   me: MeResponse;
   onAgain: () => Promise<unknown>;
-  onAccountChange: () => Promise<unknown>;
+  onLogin: () => void;
 }) {
   const [showChat, setShowChat] = useState(false);
   const { result } = view;
@@ -718,7 +739,7 @@ function Result({
             {correct ? t.result.correct : t.result.wrong}
           </p>
         )}
-        {result.opponentGuess !== undefined && <p className="mt-3 text-white/80">{t.result.theyThought(result.opponentGuess)}</p>}
+        <p className="mt-3 text-white/80">{t.result.theyThought(result.opponentGuess)}</p>
 
         <p className="mt-6 font-display text-4xl font-bold text-purple">{t.result.points(total)}</p>
         {total > 0 && (
@@ -735,6 +756,11 @@ function Result({
         <button type="button" onClick={onAgain} className={`${primaryButton} mt-8 w-full`}>
           {t.result.again}
         </button>
+        {!me.user && me.unsavedScore > 0 && (
+          <button type="button" onClick={onLogin} className={`${quietButton} mt-3 w-full text-red-300`}>
+            {t.account.saveCta}
+          </button>
+        )}
         <button
           type="button"
           aria-expanded={showChat}
@@ -749,8 +775,6 @@ function Result({
           </div>
         )}
       </section>
-
-      <AccountBox t={t} me={me} onChange={onAccountChange} />
     </div>
   );
 }

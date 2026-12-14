@@ -10,7 +10,7 @@ export async function GET() {
     now: Date.now(),
     access: ctx.access,
     accessLabel: ctx.accessLabel,
-    user: ctx.user && { username: ctx.user.username, score: ctx.user.score },
+    user: ctx.user && { username: ctx.user.username, score: ctx.user.score, games: ctx.user.games },
     unsavedScore: unsavedScore(ctx.playerId),
   };
   return Response.json(body);

@@ -3,7 +3,6 @@ import type { AbortReason, ErrorCode, Kind } from "./types";
 
 type TuringTexts = {
   title: string;
-  description: string;
   back: string;
   loading: string;
   errors: Record<ErrorCode | "network", string>;
@@ -24,17 +23,25 @@ type TuringTexts = {
     pointsTitle: string;
     points: string[];
     start: string;
-    workshop: (label: string) => string;
-    adminAccess: string;
     adminPanel: string;
-    leaveAccess: string;
   };
 
   account: {
+    /** Accessible names of the header button. */
+    openLogin: string;
+    openAccount: (name: string) => string;
+    pointsShort: (n: number) => string;
+    /** Tooltip on the header button when there are unsaved points. */
+    unsavedWarning: string;
+    dialogTitle: string;
+    close: string;
     loggedInAs: (name: string) => string;
-    score: (n: number) => string;
+    points: string;
+    games: string;
     unsaved: (n: number) => string;
     saveHint: string;
+    saveCta: string;
+    leaveAccess: string;
     login: string;
     signup: string;
     logout: string;
@@ -44,9 +51,12 @@ type TuringTexts = {
     usernameHint: string;
   };
 
-  searching: { title: string; lead: string; cancel: string };
+  /** Shown while searching and during the countdown. **text** is shown bold. */
+  intro: string[];
 
-  countdown: { found: string; rules: string[] };
+  searching: { title: string; cancel: string };
+
+  countdown: { found: string };
 
   chat: {
     timeLeft: string;
@@ -86,8 +96,6 @@ type TuringTexts = {
 export const TURING_TEXTS: Record<Locale, TuringTexts> = {
   de: {
     title: "Mensch oder Maschine?",
-    description:
-      "Chatte drei Minuten lang mit jemandem, den du nicht kennst. Ist es ein anderer Mensch aus dem Workshop oder eine KI?",
     back: "Alle Spiele",
     loading: "Lädt …",
     errors: {
@@ -122,18 +130,24 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
         "Danach rätst du: Mensch oder KI?",
       ],
       pointsTitle: "Punkte",
-      points: ["1 Punkt, wenn du richtig rätst.", "1 Punkt, wenn dein menschliches Gegenüber dich für eine KI hält."],
+      points: ["1 Punkt, wenn du richtig rätst.", "1 Punkt, wenn dein Gegenüber dich für eine KI hält."],
       start: "Spiel starten",
-      workshop: (label) => `Workshop: ${label}`,
-      adminAccess: "Admin-Zugang",
       adminPanel: "Codes verwalten",
-      leaveAccess: "Anderen Code eingeben",
     },
     account: {
+      openLogin: "Anmelden",
+      openAccount: (name) => `Konto von ${name}`,
+      pointsShort: (n) => `${n} ${n === 1 ? "Punkt" : "Punkte"}`,
+      unsavedWarning: "Deine Punkte sind noch nicht gespeichert. Melde dich an, um sie zu behalten.",
+      dialogTitle: "Konto",
+      close: "Schließen",
       loggedInAs: (name) => `Angemeldet als ${name}`,
-      score: (n) => `${n} ${n === 1 ? "Punkt" : "Punkte"}`,
+      points: "Punkte",
+      games: "Gespielte Spiele",
       unsaved: (n) => `${n} ${n === 1 ? "Punkt" : "Punkte"}, noch nicht gespeichert`,
       saveHint: "Melde dich an oder erstelle ein Konto, damit deine Punkte gespeichert werden.",
+      saveCta: "Anmelden, um Punkte zu speichern",
+      leaveAccess: "Anderen Code eingeben",
       login: "Anmelden",
       signup: "Konto erstellen",
       logout: "Abmelden",
@@ -142,14 +156,16 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
       passwordHint: "Mindestens 8 Zeichen",
       usernameHint: "Wird nie deinem Gegenüber gezeigt",
     },
+    intro: [
+      "Du hast gleich 3 Minuten Zeit zum Chatten.",
+      "Finde heraus, **ob dein Gegenüber Mensch oder KI ist**, und überzeuge ihn gleichzeitig davon, **dass du selber eine KI bist**.",
+    ],
     searching: {
       title: "Suche Gegenüber …",
-      lead: "Gleich geht's los. Mensch oder KI? Das erfährst du erst am Ende.",
       cancel: "Abbrechen",
     },
     countdown: {
       found: "Gegenüber gefunden!",
-      rules: ["3 Minuten chatten", "25 Sekunden pro Nachricht", "Dann raten: Mensch oder KI?"],
     },
     chat: {
       timeLeft: "Restzeit",
@@ -202,8 +218,6 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
   },
   en: {
     title: "Human or Machine?",
-    description:
-      "Chat for three minutes with someone you don't know. Is it another human from the workshop or an AI?",
     back: "All games",
     loading: "Loading …",
     errors: {
@@ -238,18 +252,24 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
         "Then you guess: human or AI?",
       ],
       pointsTitle: "Points",
-      points: ["1 point for a correct guess.", "1 point if your human opponent thinks you are an AI."],
+      points: ["1 point for a correct guess.", "1 point if your opponent thinks you are an AI."],
       start: "Start game",
-      workshop: (label) => `Workshop: ${label}`,
-      adminAccess: "Admin access",
       adminPanel: "Manage codes",
-      leaveAccess: "Enter a different code",
     },
     account: {
+      openLogin: "Log in",
+      openAccount: (name) => `Account of ${name}`,
+      pointsShort: (n) => `${n} ${n === 1 ? "point" : "points"}`,
+      unsavedWarning: "Your points are not saved yet. Log in to keep them.",
+      dialogTitle: "Account",
+      close: "Close",
       loggedInAs: (name) => `Logged in as ${name}`,
-      score: (n) => `${n} ${n === 1 ? "point" : "points"}`,
+      points: "Points",
+      games: "Games played",
       unsaved: (n) => `${n} ${n === 1 ? "point" : "points"}, not saved yet`,
       saveHint: "Log in or create an account to save your points.",
+      saveCta: "Log in to save your points",
+      leaveAccess: "Enter a different code",
       login: "Log in",
       signup: "Create account",
       logout: "Log out",
@@ -258,14 +278,16 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
       passwordHint: "At least 8 characters",
       usernameHint: "Never shown to your opponent",
     },
+    intro: [
+      "You're about to have 2 minutes to chat.",
+      "Find out **whether your opponent is a human or an AI**, and at the same time convince them **that you are an AI yourself**.",
+    ],
     searching: {
       title: "Finding an opponent …",
-      lead: "Almost there. Human or AI? You'll only find out at the end.",
       cancel: "Cancel",
     },
     countdown: {
       found: "Opponent found!",
-      rules: ["Chat for 3 minutes", "25 seconds per message", "Then guess: human or AI?"],
     },
     chat: {
       timeLeft: "Time left",

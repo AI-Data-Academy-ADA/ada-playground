@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { RULES, type AbortReason, type ChatMessage, type Kind, type PlayView } from "@/games/turing/types";
-import { generateReply, randomOpener, randomPersona, type Persona } from "./ai";
+import { generateGuess, generateReply, randomOpener, randomPersona, type Persona } from "./ai";
 import * as db from "./db";
 
 /**
@@ -20,13 +20,13 @@ const STALE_MS = 8_000;
 const KEEP_FINISHED_MS = 10 * 60_000;
 /** Lag allowed between the turn deadline the browser shows and the message arriving. */
 const NETWORK_GRACE_MS = 1_500;
-/** The AI "guesses" this long after the round ended, so the result takes as long as with a human. */
+/** The AI's guess takes at least this long after the round ended, so the result takes as long as with a human. */
 const AI_GUESS_MIN_MS = 3_000;
 const AI_GUESS_MAX_MS = 12_000;
 
 type Seat = 0 | 1;
 
-type Player = { lastSeen: number; userId: number | null; unsavedScore: number };
+type Player = { lastSeen: number; userId: number | null; unsavedScore: number; unsavedGames: number };
 
 type Ticket = { playerId: string; code: string | null; target: Kind; since: number; revealAt: number };
 
@@ -58,8 +58,10 @@ type Game = {
   aiBusy: boolean;
   guesses: [Kind | null, Kind | null];
   guessDeadline: number;
-  /** AI games: when the AI's pretend guess is done. */
+  /** AI games: the AI's guess is not shown before this moment. */
   aiGuessAt: number;
+  /** AI games: the model is still deciding on its guess. */
+  aiGuessPending: boolean;
   abort: { reason: "timeout"; seat: Seat } | { reason: "connection" } | null;
   points: [{ correct: number; fooled: number }, { correct: number; fooled: number }];
   endedAt: number;
@@ -96,26 +98,30 @@ export function touchPlayer(playerId: string, userId: number | null) {
     player.lastSeen = Date.now();
     player.userId = userId;
   } else {
-    state.players.set(playerId, { lastSeen: Date.now(), userId, unsavedScore: 0 });
+    state.players.set(playerId, { lastSeen: Date.now(), userId, unsavedScore: 0, unsavedGames: 0 });
   }
 }
 
 export const unsavedScore = (playerId: string) => state.players.get(playerId)?.unsavedScore ?? 0;
 
-/** Hands over the points collected before logging in, so they can be saved in the account. */
-export function takeUnsavedScore(playerId: string): number {
+/** Hands over the points and games collected before logging in, so they can be saved in the account. */
+export function takeUnsavedScore(playerId: string): { points: number; games: number } {
   const player = state.players.get(playerId);
-  if (!player) return 0;
-  const points = player.unsavedScore;
+  if (!player) return { points: 0, games: 0 };
+  const taken = { points: player.unsavedScore, games: player.unsavedGames };
   player.unsavedScore = 0;
-  return points;
+  player.unsavedGames = 0;
+  return taken;
 }
 
 function credit(playerId: string, points: number) {
   const player = state.players.get(playerId);
   if (!player) return;
   if (player.userId !== null) db.addScore(player.userId, points, 1);
-  else player.unsavedScore += points;
+  else {
+    player.unsavedScore += points;
+    player.unsavedGames += 1;
+  }
 }
 
 /* ---------- Matchmaking ---------- */
@@ -145,6 +151,7 @@ function createGame(kind: Kind, a: Ticket, b: Ticket | null, revealAt: number, c
     guesses: [null, null],
     guessDeadline: startsAt + RULES.roundMs + RULES.guessMs,
     aiGuessAt: 0,
+    aiGuessPending: false,
     abort: null,
     points: [
       { correct: 0, fooled: 0 },
@@ -215,6 +222,23 @@ function startGuessing(game: Game) {
   // Messages still "on their way" when time ran out are dropped.
   game.messages = game.messages.filter((m) => m.visibleAt <= game.endsAt);
   game.aiGuessAt = game.endsAt + randomBetween(AI_GUESS_MIN_MS, AI_GUESS_MAX_MS);
+  const aiSeat = ([0, 1] as Seat[]).find((s) => isAiSeat(game, s));
+  if (aiSeat !== undefined) startAiGuess(game, aiSeat);
+}
+
+/** The AI reads the chat and guesses whether the player is a human or an AI. Without an answer it simply has no guess. */
+function startAiGuess(game: Game, aiSeat: Seat) {
+  game.aiGuessPending = true;
+  generateGuess(game.messages.map((m) => ({ fromAi: m.seat === aiSeat, text: m.text })))
+    .then(
+      (kind) => {
+        if (game.status === "guessing") game.guesses[aiSeat] = kind;
+      },
+      (error: unknown) => console.error("[turing] AI guess failed:", error instanceof Error ? error.message : error),
+    )
+    .finally(() => {
+      game.aiGuessPending = false;
+    });
 }
 
 function finish(game: Game) {
@@ -225,7 +249,7 @@ function finish(game: Game) {
     const playerId = game.seats[seat].playerId;
     if (!playerId) continue;
     const correct = game.guesses[seat] === opponentKind(seat) ? RULES.pointsCorrectGuess : 0;
-    const fooled = !isAiSeat(game, other(seat)) && game.guesses[other(seat)] === "ai" ? RULES.pointsFooled : 0;
+    const fooled = game.guesses[other(seat)] === "ai" ? RULES.pointsFooled : 0;
     game.points[seat] = { correct, fooled };
     credit(playerId, correct + fooled);
   }
@@ -293,7 +317,7 @@ function advance(game: Game, now: number) {
   }
   if (game.status === "guessing") {
     const humansDone = ([0, 1] as Seat[]).every((s) => isAiSeat(game, s) || game.guesses[s] !== null);
-    const aiDone = game.kind === "human" || now >= game.aiGuessAt;
+    const aiDone = game.kind === "human" || (!game.aiGuessPending && now >= game.aiGuessAt);
     if ((humansDone && aiDone) || now >= game.guessDeadline) finish(game);
   }
 }
@@ -327,7 +351,7 @@ export function tick() {
     }
   }
   for (const [id, player] of state.players) {
-    if (player.unsavedScore === 0 && now - player.lastSeen > 24 * 60 * 60_000) state.players.delete(id);
+    if (player.unsavedGames === 0 && now - player.lastSeen > 24 * 60 * 60_000) state.players.delete(id);
   }
   if (now - lastCleanup > 60 * 60_000) {
     lastCleanup = now;
@@ -423,7 +447,7 @@ export function view(playerId: string): PlayView {
         result: {
           opponent,
           myGuess: game.guesses[seat],
-          ...(opponent === "human" ? { opponentGuess: game.guesses[other(seat)] } : {}),
+          opponentGuess: game.guesses[other(seat)],
           points: game.points[seat],
         },
       };

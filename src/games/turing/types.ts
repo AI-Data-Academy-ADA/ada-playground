@@ -15,13 +15,13 @@ export const RULES = {
   roundMs: 3 * 60_000,
   /** Time to send a message once it is your turn. Too slow: the game is dropped. */
   turnMs: 25_000,
-  guessMs: 20_000,
+  guessMs: 30_000,
   /** The AI's reply shows up this long after it was generated. */
   aiDelayMinMs: 1_000,
   aiDelayMaxMs: 8_000,
   maxMessageLength: 200,
   pointsCorrectGuess: 1,
-  /** For a human whose human opponent guessed "AI". */
+  /** For a player whose opponent (human or AI) guessed "AI". */
   pointsFooled: 1,
 } as const;
 
@@ -38,8 +38,8 @@ export type AbortReason =
 export type GameResult = {
   opponent: Kind;
   myGuess: Kind | null;
-  /** What a human opponent guessed about you. null: no guess. Absent when the opponent was the AI. */
-  opponentGuess?: Kind | null;
+  /** What your opponent (human or AI) guessed about you. null: no guess. */
+  opponentGuess: Kind | null;
   points: { correct: number; fooled: number };
 };
 
@@ -59,7 +59,7 @@ export type MeResponse = {
   access: Access;
   /** The workshop's name when access comes from a code. */
   accessLabel: string | null;
-  user: { username: string; score: number } | null;
+  user: { username: string; score: number; games: number } | null;
   /** Points of a player who is not logged in. Kept in memory only, moved into the account on login. */
   unsavedScore: number;
 };

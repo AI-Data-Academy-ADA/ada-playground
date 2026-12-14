@@ -62,12 +62,12 @@ function db(): DatabaseSync {
 
 /* ---------- Users ---------- */
 
-export type UserRow = { id: number; username: string; score: number };
+export type UserRow = { id: number; username: string; score: number; games: number };
 
 export function createUser(username: string, passwordHash: string): UserRow | null {
   try {
     const row = db()
-      .prepare("INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?) RETURNING id, username, score")
+      .prepare("INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?) RETURNING id, username, score, games")
       .get(username, passwordHash, Date.now());
     return row as UserRow;
   } catch {
@@ -76,7 +76,7 @@ export function createUser(username: string, passwordHash: string): UserRow | nu
 }
 
 export function findUserForLogin(username: string): (UserRow & { password_hash: string }) | undefined {
-  return db().prepare("SELECT id, username, score, password_hash FROM users WHERE username = ?").get(username) as
+  return db().prepare("SELECT id, username, score, games, password_hash FROM users WHERE username = ?").get(username) as
     | (UserRow & { password_hash: string })
     | undefined;
 }
@@ -92,7 +92,7 @@ export function createUserSession(tokenHash: string, userId: number, expiresAt: 
 export function findSessionUser(tokenHash: string): UserRow | undefined {
   return db()
     .prepare(
-      `SELECT u.id, u.username, u.score FROM user_sessions s JOIN users u ON u.id = s.user_id
+      `SELECT u.id, u.username, u.score, u.games FROM user_sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ? AND s.expires_at > ?`,
     )
     .get(tokenHash, Date.now()) as UserRow | undefined;
