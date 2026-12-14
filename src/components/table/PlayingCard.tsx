@@ -17,6 +17,7 @@ import {
   Monitor,
   Move3d,
   Rotate3d,
+  Server,
   Type,
   WandSparkles,
   Webcam,
@@ -43,6 +44,7 @@ const ICONS: Record<IconName, LucideIcon | string> = {
   image: Camera,
   spell: WandSparkles,
   orientation: Rotate3d,
+  datacenter: Server,
 };
 
 const HARDWARE_ICONS: Record<Hardware, LucideIcon> = {
@@ -86,7 +88,7 @@ const SIZE = 280;
 export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, onFlip }: Props) {
   const reduceMotion = useReducedMotion();
   const tilt = seeded(card.id) * 2.5; // resting tilt, ±2.5°
-  const { accent } = ML_TYPES[card.mlType];
+  const accent = card.mlType ? ML_TYPES[card.mlType].accent : "ink";
 
   // Drop-in. The start point depends on where the card ends up on screen, so it is measured
   // before the first paint: wide screens deal every card from above the top centre (they
@@ -226,7 +228,7 @@ function Frame({ filled = false, children }: { filled?: boolean; children: React
 
 function CardBack({ card, locale }: { card: GameCard; locale: Locale }) {
   const HwIcon = HARDWARE_ICONS[card.hardware];
-  const DataIcon = DATA_ICONS[card.dataInput];
+  const DataIcon = card.dataInput && DATA_ICONS[card.dataInput];
   const available = card.href !== null;
   const external = available && /^https?:\/\//.test(card.href!);
 
@@ -247,9 +249,11 @@ function CardBack({ card, locale }: { card: GameCard; locale: Locale }) {
         <Chip title={UI.hardware[locale]}>
           <HwIcon className="size-3" /> {HARDWARE[card.hardware].label[locale]}
         </Chip>
-        <Chip title={UI.data[locale]}>
-          <DataIcon className="size-3" /> {DATA_INPUTS[card.dataInput].label[locale]}
-        </Chip>
+        {card.dataInput && DataIcon && (
+          <Chip title={UI.data[locale]}>
+            <DataIcon className="size-3" /> {DATA_INPUTS[card.dataInput].label[locale]}
+          </Chip>
+        )}
         {card.requiresCode && (
           <Chip title={UI.code[locale]}>
             <Lock className="size-3" /> {UI.codeShort[locale]}

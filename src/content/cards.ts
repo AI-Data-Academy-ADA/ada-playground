@@ -16,7 +16,8 @@ export type IconName =
   | "turing"
   | "image"
   | "spell"
-  | "orientation";
+  | "orientation"
+  | "datacenter";
 
 export type GameCard = {
   id: string;
@@ -26,8 +27,10 @@ export type GameCard = {
   icon: IconName;
   /** Internal route ("/games/rps"), external URL, or null = not available yet. */
   href: string | null;
-  mlType: MlType;
-  dataInput: DataInput;
+  /** Omitted = none ("Keine"): the card is left out when grouping by this facet. */
+  mlType?: MlType;
+  /** Omitted = none ("Keine"): the card is left out when grouping by this facet. */
+  dataInput?: DataInput;
   /** Minimum hardware needed to play. */
   hardware: Hardware;
   requiresCode?: boolean;
@@ -132,6 +135,18 @@ export const CARDS: GameCard[] = [
     mlType: "supervised",
     dataInput: "motion",
     hardware: "sensebox",
+  },
+  {
+    id: "data-center-tycoon",
+    title: { de: "AI Data Center Tycoon", en: "AI Data Center Tycoon" },
+    topic: { de: "Ressourcen von KI", en: "Resources of AI" },
+    blurb: {
+      de: "Baue dein eigenes KI-Rechenzentrum auf und behalte Strom, Wasser, Kühlung und CO₂ im Blick. Das Spiel kannst du auch herunterladen und offline spielen.",
+      en: "Build your own AI data center and keep an eye on power, water, cooling and CO₂. You can also download the game to play offline. The game is in German.",
+    },
+    icon: "datacenter",
+    href: "/games/data-center-tycoon",
+    hardware: "none",
   },
 ];
 
