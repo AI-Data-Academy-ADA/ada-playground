@@ -122,7 +122,7 @@ export function BeliefsPanel({
                     chosen={decision.move}
                     punished={isPunished ? decision.move : null}
                     label={t.boxLabel(beadsLeft(box), box.options.length)}
-                    className={`w-16 rounded-sm ${isPunished ? "outline-2 outline-[#ff5a5a]" : ""}`}
+                    className={`w-16 rounded-sm ${isPunished ? "outline-2 outline-red" : ""}`}
                   />
                 </li>
               );

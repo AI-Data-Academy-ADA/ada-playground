@@ -41,7 +41,7 @@ A new facet value (for example a new hardware type) also needs an entry in `ML_T
 
 Players chat for three minutes with a random opponent, either another player or a language model from the IONOS AI Model Hub, and then guess which it was. It is the only part of the playground with a backend. The backend is Route Handlers in the same Next.js server, so there's still only port 3000.
 
-- **Access:** a workshop code (an admin creates it at `/games/turing/admin`) or the admin password. This keeps strangers from running up API costs.
+- **Access:** a workshop code (an admin creates it at `/games/turing/admin`) or the admin password. Codes have 8 characters and are valid for 7 days unless revoked. This keeps strangers from running up API costs.
 - **Matchmaking** (`src/lib/turing/engine.ts`): a coin decides whether a player should meet a human or the AI (`TURING_AI_SHARE`). The "searching" screen always lasts 15–25 s, so the wait gives nothing away. Players meant for a human get the AI if nobody else is searching.
 - **Rules** (`RULES` in `src/games/turing/types.ts`): 3-minute rounds, players take turns, 25 s per message. Anyone too slow ends the game for both players. AI replies show up 1–8 s after they are generated.
 - **Points:** 1 for a correct guess, and 1 when a human opponent thinks you are the AI. Without an account, points are kept in server memory only. They move into the account when the player signs up or logs in.

@@ -757,7 +757,7 @@ function Result({
           {t.result.again}
         </button>
         {!me.user && me.unsavedScore > 0 && (
-          <button type="button" onClick={onLogin} className={`${quietButton} mt-3 w-full text-red-300`}>
+          <button type="button" onClick={onLogin} className={`${quietButton} mt-3 w-full text-red`}>
             {t.account.saveCta}
           </button>
         )}

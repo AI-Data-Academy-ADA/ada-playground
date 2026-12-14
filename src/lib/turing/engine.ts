@@ -23,6 +23,10 @@ const NETWORK_GRACE_MS = 1_500;
 /** The AI's guess takes at least this long after the round ended, so the result takes as long as with a human. */
 const AI_GUESS_MIN_MS = 3_000;
 const AI_GUESS_MAX_MS = 12_000;
+/** A player without unsaved points is forgotten after this long without a request. */
+const FORGET_PLAYER_MS = 60 * 60_000;
+/** Unsaved points are kept this long, so a player can still sign up to save them. */
+const FORGET_UNSAVED_MS = 24 * 60 * 60_000;
 
 type Seat = 0 | 1;
 
@@ -88,18 +92,20 @@ const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
 const isAiSeat = (game: Game, seat: Seat) => game.seats[seat].playerId === null;
 
 let lastCleanup = 0;
+let lastPlayerSweep = 0;
 
 /* ---------- Players and points ---------- */
 
-/** Records that a player is here and who they are logged in as. Called on every request. */
+/**
+ * Records that a player is here and who they are logged in as. Called on every request, but only
+ * updates players who already queued once: requests without a cookie get a fresh id each time, and
+ * entries for them would pile up.
+ */
 export function touchPlayer(playerId: string, userId: number | null) {
   const player = state.players.get(playerId);
-  if (player) {
-    player.lastSeen = Date.now();
-    player.userId = userId;
-  } else {
-    state.players.set(playerId, { lastSeen: Date.now(), userId, unsavedScore: 0, unsavedGames: 0 });
-  }
+  if (!player) return;
+  player.lastSeen = Date.now();
+  player.userId = userId;
 }
 
 export const unsavedScore = (playerId: string) => state.players.get(playerId)?.unsavedScore ?? 0;
@@ -126,7 +132,8 @@ function credit(playerId: string, points: number) {
 
 /* ---------- Matchmaking ---------- */
 
-function createGame(kind: Kind, a: Ticket, b: Ticket | null, revealAt: number, countUsage = true): Game {
+/** `replacing`: the game takes over from a human game that was already counted, so only the AI part is added. */
+function createGame(kind: Kind, a: Ticket, b: Ticket | null, revealAt: number, replacing = false): Game {
   const startsAt = revealAt + RULES.countdownMs;
   const seatOf = (t: Ticket): SeatInfo => ({ playerId: t.playerId, code: t.code, searchSince: t.since });
   const seats: [SeatInfo, SeatInfo] = [
@@ -164,16 +171,35 @@ function createGame(kind: Kind, a: Ticket, b: Ticket | null, revealAt: number, c
     if (!t) continue;
     state.tickets.delete(t.playerId);
     state.playerGame.set(t.playerId, game.id);
-    if (t.code && countUsage) db.countCodeGame(t.code, kind === "ai");
+    if (!t.code) continue;
+    if (!replacing) db.countCodeGame(t.code, kind === "ai");
+    else if (kind === "ai") db.countCodeAiGame(t.code);
   }
   return game;
 }
 
+/**
+ * Whether a code still has a game left. Games are only counted once matched (15–25 s after queueing),
+ * so tickets still searching with the code count as reserved: otherwise a whole class clicking "play"
+ * at once would all get past the limit.
+ */
+function codeHasRoom(code: string, playerId: string): boolean {
+  const info = db.findCode(code);
+  if (info?.maxGames == null) return true;
+  let open = 0;
+  for (const t of state.tickets.values()) if (t.code === code && t.playerId !== playerId) open++;
+  return info.games + open < info.maxGames;
+}
+
 /** Puts a player into the queue. The coin decides now whether they should meet a human or the AI. */
-export function enqueue(playerId: string, code: string | null) {
+export function enqueue(playerId: string, userId: number | null, code: string | null): "code-used-up" | null {
   tick();
   const current = currentGame(playerId);
-  if (current && (current.status === "running" || current.status === "guessing")) return; // already playing
+  if (current && (current.status === "running" || current.status === "guessing")) return null; // already playing
+  if (code && !codeHasRoom(code, playerId)) return "code-used-up";
+  if (!state.players.has(playerId)) {
+    state.players.set(playerId, { lastSeen: Date.now(), userId, unsavedScore: 0, unsavedGames: 0 });
+  }
   state.playerGame.delete(playerId);
   const now = Date.now();
   state.tickets.set(playerId, {
@@ -183,6 +209,7 @@ export function enqueue(playerId: string, code: string | null) {
     since: now,
     revealAt: now + randomBetween(RULES.searchMinMs, RULES.searchMaxMs),
   });
+  return null;
 }
 
 function matchmake(now: number) {
@@ -232,6 +259,8 @@ function startAiGuess(game: Game, aiSeat: Seat) {
   generateGuess(game.messages.map((m) => ({ fromAi: m.seat === aiSeat, text: m.text })))
     .then(
       (kind) => {
+        const code = game.seats[other(aiSeat)].code;
+        if (code) db.countCodeAiMessage(code);
         if (game.status === "guessing") game.guesses[aiSeat] = kind;
       },
       (error: unknown) => console.error("[turing] AI guess failed:", error instanceof Error ? error.message : error),
@@ -333,7 +362,7 @@ function replaceWithAi(game: Game, seat: Seat) {
     { playerId: staying.playerId!, code: staying.code, target: "human", since: staying.searchSince, revealAt: game.revealAt },
     null,
     game.revealAt,
-    false,
+    true,
   );
 }
 
@@ -350,8 +379,13 @@ export function tick() {
       }
     }
   }
-  for (const [id, player] of state.players) {
-    if (player.unsavedGames === 0 && now - player.lastSeen > 24 * 60 * 60_000) state.players.delete(id);
+  if (now - lastPlayerSweep > 60_000) {
+    lastPlayerSweep = now;
+    for (const [id, player] of state.players) {
+      if (state.tickets.has(id) || state.playerGame.has(id)) continue;
+      const idle = now - player.lastSeen;
+      if (idle > (player.unsavedGames > 0 ? FORGET_UNSAVED_MS : FORGET_PLAYER_MS)) state.players.delete(id);
+    }
   }
   if (now - lastCleanup > 60 * 60_000) {
     lastCleanup = now;

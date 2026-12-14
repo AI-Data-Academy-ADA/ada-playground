@@ -130,30 +130,59 @@ export async function endSession() {
 
 /* ---------- Brute-force protection ---------- */
 
-const MAX_FAILURES = 10;
-const FAILURE_WINDOW_MS = 10 * 60 * 1000;
+const MINUTE = 60 * 1000;
+
+type Limit = { max: number; windowMs: number };
+type Scope = "code" | "admin" | "login" | "signup";
+
+/**
+ * Failed attempts allowed per client IP. There is deliberately no limit across all clients: anyone
+ * could use it up and lock everybody out.
+ * - code: a whole class often shares one IP (school NAT), so typos must not lock it out. Guessing
+ *   from many IPs is hopeless anyway (8-character codes from 31 characters, valid for 7 days).
+ * - admin: one person, so its own, much stricter counter.
+ * - signup: counts every attempt, not only failed ones, since each costs a scrypt hash and may add a
+ *   user. Generous enough for a whole class registering behind one IP.
+ */
+const LIMITS: Record<Scope, Limit> = {
+  code: { max: 50, windowMs: 10 * MINUTE },
+  admin: { max: 5, windowMs: 15 * MINUTE },
+  login: { max: 10, windowMs: 10 * MINUTE },
+  signup: { max: 60, windowMs: 60 * MINUTE },
+};
 
 const globalForLimits = globalThis as typeof globalThis & {
   __turingFailures?: Map<string, { count: number; resetAt: number }>;
 };
 const failures = (globalForLimits.__turingFailures ??= new Map());
 
-async function clientKey(scope: string) {
+/**
+ * The client IP as seen by the closest proxy. Clients can put anything into X-Forwarded-For, but the
+ * reverse proxy appends the address it was connected from, so only the rightmost entry is trustworthy
+ * (with exactly one proxy in front; without one, `next start` sets the header to the socket address
+ * when the client did not send it). X-Real-IP is only a fallback: proxies that do not set it pass on
+ * whatever the client sent.
+ */
+async function clientIp(): Promise<string> {
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
-  return `${scope}:${ip}`;
+  const forwarded = h.get("x-forwarded-for")?.split(",").map((part) => part.trim()).filter(Boolean);
+  return forwarded?.at(-1) || h.get("x-real-ip")?.trim() || "unknown";
 }
 
-/** True when this client failed too often recently (codes, admin password, logins). */
-export async function isLockedOut(scope: string): Promise<boolean> {
-  const entry = failures.get(await clientKey(scope));
-  return !!entry && entry.resetAt > Date.now() && entry.count >= MAX_FAILURES;
+const failureKey = async (scope: Scope) => `${scope}:${await clientIp()}`;
+
+/** True when this client failed too often recently in this scope. */
+export async function isLockedOut(scope: Scope): Promise<boolean> {
+  const entry = failures.get(await failureKey(scope));
+  return !!entry && entry.resetAt > Date.now() && entry.count >= LIMITS[scope].max;
 }
 
-export async function recordFailure(scope: string) {
-  const key = await clientKey(scope);
+export async function recordFailure(scope: Scope) {
+  const key = await failureKey(scope);
   const now = Date.now();
   const entry = failures.get(key);
-  if (!entry || entry.resetAt <= now) failures.set(key, { count: 1, resetAt: now + FAILURE_WINDOW_MS });
+  if (!entry || entry.resetAt <= now) failures.set(key, { count: 1, resetAt: now + LIMITS[scope].windowMs });
   else entry.count++;
+  // Drop expired entries now and then so spoofed or one-off IPs do not pile up.
+  if (failures.size > 10_000) for (const [key, entry] of failures) if (entry.resetAt <= now) failures.delete(key);
 }

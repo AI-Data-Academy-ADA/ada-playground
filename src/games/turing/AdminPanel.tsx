@@ -18,6 +18,7 @@ const ADMIN_TEXTS = {
     label: "Name des Workshops",
     labelPlaceholder: "z. B. Gymnasium Musterstadt, 7b",
     validUntil: "Gültig bis",
+    validity: "Jeder Code gilt 7 Tage, außer du sperrst ihn vorher.",
     maxGames: "Höchstens so viele Spiele (optional)",
     submit: "Code erstellen",
     newCode: "Neuer Code:",
@@ -40,6 +41,7 @@ const ADMIN_TEXTS = {
     label: "Workshop name",
     labelPlaceholder: "e.g. Example School, class 7b",
     validUntil: "Valid until",
+    validity: "Each code is valid for 7 days unless you revoke it earlier.",
     maxGames: "Maximum number of games (optional)",
     submit: "Create code",
     newCode: "New code:",
@@ -58,12 +60,8 @@ const ADMIN_TEXTS = {
 const focusRing = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-orange";
 const input = "rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-base text-white outline-none focus:border-purple";
 
-/** Today 23:59 in the browser's time zone, as a value for <input type="datetime-local">. */
-function endOfToday(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T23:59`;
-}
+/** ABCDEFGH → ABCD-EFGH, easier to read off a projector. Players may type it with or without the dash. */
+const formatCode = (code: string) => code.replace(/^(.{4})(?=.)/, "$1-");
 
 export function AdminPanel() {
   const locale = toLocale(useSearchParams().get("lang"));
@@ -79,7 +77,6 @@ export function AdminPanel() {
 
   const [password, setPassword] = useState("");
   const [label, setLabel] = useState("");
-  const [validUntil, setValidUntil] = useState(endOfToday);
   const [maxGames, setMaxGames] = useState("");
 
   const fail = useCallback((e: unknown) => setError(t.errors[e instanceof ApiFailure ? e.code : "network"]), [t]);
@@ -120,7 +117,6 @@ export function AdminPanel() {
     try {
       const { code } = await api<{ code: string }>("admin/codes", "POST", {
         label,
-        expiresAt: new Date(validUntil).getTime(),
         maxGames: maxGames ? Number(maxGames) : null,
       });
       setCreated(code);
@@ -188,35 +184,24 @@ export function AdminPanel() {
                   className={input}
                 />
               </label>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-sm text-white/70">
-                  {a.validUntil}
-                  <input
-                    type="datetime-local"
-                    value={validUntil}
-                    onChange={(e) => setValidUntil(e.target.value)}
-                    required
-                    className={`${input} [color-scheme:dark]`}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm text-white/70">
-                  {a.maxGames}
-                  <input
-                    type="number"
-                    min={1}
-                    value={maxGames}
-                    onChange={(e) => setMaxGames(e.target.value)}
-                    className={input}
-                  />
-                </label>
-              </div>
+              <label className="flex flex-col gap-1 text-sm text-white/70">
+                {a.maxGames}
+                <input
+                  type="number"
+                  min={1}
+                  value={maxGames}
+                  onChange={(e) => setMaxGames(e.target.value)}
+                  className={input}
+                />
+              </label>
+              <p className="text-sm text-white/60">{a.validity}</p>
               <button type="submit" className={`cta rounded-xl px-5 py-3 font-semibold ${focusRing}`}>
                 {a.submit}
               </button>
               {created && (
                 <p className="text-center" aria-live="polite">
                   <span className="text-white/70">{a.newCode}</span>{" "}
-                  <span className="font-mono text-4xl font-bold tracking-[0.2em] text-purple select-all">{created}</span>
+                  <span className="font-mono text-4xl font-bold tracking-[0.2em] text-purple select-all">{formatCode(created)}</span>
                 </p>
               )}
             </form>
@@ -233,7 +218,7 @@ export function AdminPanel() {
                     }`}
                   >
                     <div>
-                      <p className="font-mono text-2xl font-bold tracking-[0.15em]">{c.code}</p>
+                      <p className="font-mono text-2xl font-bold tracking-[0.15em]">{formatCode(c.code)}</p>
                       <p className="text-sm text-white/70">{c.label}</p>
                       <p className="text-xs text-white/50">
                         {a.status[status(c)]} · {a.validUntil}: {date(c.expiresAt)}

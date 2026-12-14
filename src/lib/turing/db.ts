@@ -158,6 +158,11 @@ export function countCodeGame(code: string, ai: boolean) {
     .run(ai ? 1 : 0, code);
 }
 
+/** A human game that turned into an AI game: it was already counted as a game, only the AI part is new. */
+export function countCodeAiGame(code: string) {
+  db().prepare("UPDATE codes SET ai_games = ai_games + 1 WHERE code = ?").run(code);
+}
+
 export function countCodeAiMessage(code: string) {
   db().prepare("UPDATE codes SET ai_messages = ai_messages + 1 WHERE code = ?").run(code);
 }

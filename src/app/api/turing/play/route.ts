@@ -1,5 +1,4 @@
 import { getContext } from "@/lib/turing/auth";
-import { findCode } from "@/lib/turing/db";
 import { enqueue, guess, leave, sendMessage, tick, touchPlayer, view } from "@/lib/turing/engine";
 import { fail, readJson, str } from "@/lib/turing/http";
 import type { PlayResponse } from "@/games/turing/types";
@@ -27,11 +26,8 @@ export async function POST(request: Request) {
   switch (body.action) {
     case "queue": {
       if (ctx.access === "none") return fail("no-access", 403);
-      if (ctx.code) {
-        const info = findCode(ctx.code);
-        if (info?.maxGames != null && info.games >= info.maxGames) return fail("code-used-up", 403);
-      }
-      enqueue(ctx.playerId, ctx.code);
+      const error = enqueue(ctx.playerId, ctx.user?.id ?? null, ctx.code);
+      if (error) return fail(error, 403);
       break;
     }
     case "message": {

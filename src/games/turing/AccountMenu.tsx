@@ -49,10 +49,10 @@ export function AccountMenu({
           <span className="relative">
             {user ? <CircleUser className="size-6" aria-hidden /> : <LogIn className="size-6" aria-hidden />}
             {warn && (
-              <span className="absolute -top-0.5 -right-1 size-3 rounded-full bg-red-500 ring-2 ring-ink" aria-hidden />
+              <span className="absolute -top-0.5 -right-1 size-3 rounded-full bg-red ring-2 ring-ink" aria-hidden />
             )}
           </span>
-          <span className={`text-xs font-semibold tabular-nums ${warn ? "text-red-400" : ""}`}>
+          <span className={`text-xs font-semibold tabular-nums ${warn ? "text-red" : ""}`}>
             {t.account.pointsShort(points)}
           </span>
         </button>
@@ -246,7 +246,7 @@ function LoginForm({
 
   return (
     <>
-      {unsavedScore > 0 && <p className="mt-3 font-semibold text-red-400">{t.account.unsaved(unsavedScore)}</p>}
+      {unsavedScore > 0 && <p className="mt-3 font-semibold text-red">{t.account.unsaved(unsavedScore)}</p>}
       <p className="mt-1 text-sm text-white/70">{t.account.saveHint}</p>
       <div className="mt-4 flex gap-1 rounded-xl bg-white/5 p-1">
         {tab("signup", t.account.signup)}

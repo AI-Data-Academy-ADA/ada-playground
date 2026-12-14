@@ -24,8 +24,12 @@ export async function POST(request: Request) {
   const password = str(body.password);
 
   if (body.action === "signup") {
+    // Accounts are only for workshop participants; without this anyone could create them in bulk.
+    if (ctx.access === "none") return fail("no-access", 403);
+    if (await isLockedOut("signup")) return fail("too-many-attempts", 429);
     if (!USERNAME.test(username)) return fail("invalid-username");
     if (password.length < 8 || password.length > 200) return fail("invalid-password");
+    await recordFailure("signup");
     const user = createUser(username, await hashPassword(password));
     if (!user) return fail("username-taken", 409);
     return loggedIn(ctx.playerId, user.id);
