@@ -27,8 +27,10 @@ export type GameCard = {
   icon: IconName;
   /** Internal route ("/games/rps"), external URL, or null = not available yet. */
   href: string | null;
-  mlType: MlType;
-  dataInput: DataInput;
+  /** Omitted = none ("Keine"): the card is left out when grouping by this facet. */
+  mlType?: MlType;
+  /** Omitted = none ("Keine"): the card is left out when grouping by this facet. */
+  dataInput?: DataInput;
   /** Minimum hardware needed to play. */
   hardware: Hardware;
   requiresCode?: boolean;
@@ -144,8 +146,6 @@ export const CARDS: GameCard[] = [
     },
     icon: "datacenter",
     href: "/games/data-center-tycoon",
-    mlType: "generative",
-    dataInput: "game-moves",
     hardware: "none",
   },
 ];

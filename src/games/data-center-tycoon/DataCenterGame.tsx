@@ -6,12 +6,11 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Download, X } from "lucide-react";
 import { UI, toLocale, withLocale } from "@/lib/i18n";
 import { DATA_CENTER_TEXTS } from "./translations";
-import { GAME_FILE_NAME } from "./gameFile";
 
 const focusRing = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-orange";
 
 /**
- * Frame around the colleague's stand-alone game (Game.html, served unchanged by the play route), with a way
+ * Frame around the colleague's stand-alone game (public/games/data-center-tycoon.html, served unchanged), with a way
  * back to the card table and a download to play offline. The game saves to localStorage, which belongs to the
  * page's origin, so a downloaded copy starts without the progress made here: the dialog says so before downloading.
  */
@@ -44,7 +43,7 @@ export function DataCenterGame() {
 
       <main className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 px-4 pb-4 sm:px-6">
         <iframe
-          src="/games/data-center-tycoon/play"
+          src="/games/data-center-tycoon.html"
           title={t.frameTitle}
           className="h-full w-full rounded-2xl border-4 border-white/15 bg-white"
         />
@@ -82,8 +81,8 @@ export function DataCenterGame() {
               {t.cancel}
             </button>
             <a
-              href="/games/data-center-tycoon/download"
-              download={GAME_FILE_NAME}
+              href="/games/data-center-tycoon.html"
+              download="AI-Data-Center-Tycoon.html"
               onClick={close}
               className="tone-purple cta inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition"
             >
