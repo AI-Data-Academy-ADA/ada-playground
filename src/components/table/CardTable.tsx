@@ -92,11 +92,15 @@ export function CardTable() {
           <RuleBook locale={locale} group={group} onGroup={(g) => setParam("group", g === "none" ? null : g)} />
         </aside>
 
-        {/* Unsorted, the cards are smaller on wide screens, so all of them fit on one screen (four per row).
+        {/* On phones the cards are drawn at half size, so two fit in a row (sorted piles are already drawn
+            at 0.78, so they shrink by less to end up the same size).
+            Unsorted, the cards are smaller on wide screens, so all of them fit on one screen (four per row).
             Sorted piles are already drawn smaller, so shrinking them further would make the card backs unreadable. */}
         <main
           className={`relative z-0 min-w-0 flex-1 pb-6 lg:pb-16 ${
-            sorted ? "" : "xl:[--card-scale:0.8] 2xl:[--card-scale:0.9]"
+            sorted
+              ? "max-sm:[--card-scale:0.64]"
+              : "max-sm:[--card-scale:0.5] xl:[--card-scale:0.8] 2xl:[--card-scale:0.9]"
           }`}
         >
           <LayoutGroup>
@@ -128,7 +132,7 @@ export function CardTable() {
                       <span className="text-sm font-normal text-white/50">{pile.cards.length}</span>
                     </h2>
                   )}
-                  <ul className={`flex flex-wrap justify-center ${sorted ? "gap-6" : "gap-8"}`}>
+                  <ul className={`flex flex-wrap justify-center gap-4 ${sorted ? "sm:gap-6" : "sm:gap-8"}`}>
                     {pile.cards.map((card) => (
                       <motion.li
                         key={card.id}
