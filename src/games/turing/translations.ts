@@ -52,6 +52,9 @@ type TuringTexts = {
 
   searching: { title: string; cancel: string };
 
+  /** For admins: a player is searching for a human. */
+  waiting: { title: string; body: string; join: string };
+
   countdown: { found: string };
 
   chat: {
@@ -155,6 +158,11 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
     searching: {
       title: "Suche Gegenüber …",
       cancel: "Abbrechen",
+    },
+    waiting: {
+      title: "Jemand sucht einen Menschen",
+      body: "Spiel mit!",
+      join: "Mitspielen",
     },
     countdown: {
       found: "Gegenüber gefunden!",
@@ -273,6 +281,11 @@ export const TURING_TEXTS: Record<Locale, TuringTexts> = {
     searching: {
       title: "Finding an opponent …",
       cancel: "Cancel",
+    },
+    waiting: {
+      title: "Someone is looking for a human",
+      body: "Join his game!",
+      join: "Join",
     },
     countdown: {
       found: "Opponent found!",

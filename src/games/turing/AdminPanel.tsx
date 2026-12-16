@@ -8,6 +8,7 @@ import { toLocale, withLocale, type Locale } from "@/lib/i18n";
 import { ApiFailure, api } from "./api";
 import { TURING_TEXTS } from "./translations";
 import type { CodeInfo } from "./types";
+import { setNotifySetting, useNotifyPermission, useNotifySetting } from "./waiting";
 
 const ADMIN_TEXTS = {
   de: {
@@ -31,6 +32,12 @@ const ADMIN_TEXTS = {
     revoke: "Sperren",
     revokeConfirm: (code: string) => `Code ${code} wirklich sperren? Wer ihn benutzt, kann danach nicht mehr spielen.`,
     status: { active: "aktiv", expired: "abgelaufen", revoked: "gesperrt" },
+    notifyTitle: "Benachrichtigung",
+    notify: "Benachrichtige mich, wenn jemand einen Menschen als Gegenüber sucht",
+    notifyHint: "Gilt nur für diesen Browser. Lass dafür „Mensch oder Maschine?“ in einem Tab offen. Während du selbst spielst, kommt keine Benachrichtigung.",
+    notifyBlocked: "Dieser Browser blockiert Benachrichtigungen für diese Seite. Erlaube sie in den Website-Einstellungen, sonst siehst du den Hinweis nur im Spiel selbst.",
+    notifyUnsupported: "Dieser Browser kann hier keine Benachrichtigungen anzeigen. Du siehst den Hinweis nur im Spiel selbst.",
+    openGame: "Spiel öffnen",
     toGame: "Zurück zur Code-Eingabe",
     logout: "Abmelden",
   },
@@ -55,6 +62,12 @@ const ADMIN_TEXTS = {
     revoke: "Revoke",
     revokeConfirm: (code: string) => `Really revoke ${code}? Players using it can no longer play.`,
     status: { active: "active", expired: "expired", revoked: "revoked" },
+    notifyTitle: "Notification",
+    notify: "Notify me when someone is looking for a human opponent",
+    notifyHint: "Applies to this browser only. Keep “Human or Machine?” open in a tab. You are not notified while you are playing yourself.",
+    notifyBlocked: "This browser blocks notifications for this site. Allow them in the site settings, otherwise you only see the notice in the game itself.",
+    notifyUnsupported: "This browser can't show notifications here. You only see the notice in the game itself.",
+    openGame: "Open the game",
     toGame: "Back to entering a code",
     logout: "Log out",
   },
@@ -70,6 +83,9 @@ export function AdminPanel() {
   const locale = toLocale(useSearchParams().get("lang"));
   const a = ADMIN_TEXTS[locale];
   const t = TURING_TEXTS[locale];
+
+  const notify = useNotifySetting();
+  const permission = useNotifyPermission();
 
   const [codes, setCodes] = useState<CodeInfo[] | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
@@ -286,6 +302,32 @@ export function AdminPanel() {
                   </li>
                 ))}
               </ul>
+            </section>
+
+            <section className="flex flex-col gap-3 rounded-2xl border border-white/10 p-6">
+              <h2 className="font-display text-xl font-bold">{a.notifyTitle}</h2>
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={notify}
+                  onChange={(e) => void setNotifySetting(e.target.checked)}
+                  className={`mt-0.5 size-5 shrink-0 accent-purple ${focusRing}`}
+                />
+                {a.notify}
+              </label>
+              <p className="text-sm text-white/60">{a.notifyHint}</p>
+              {notify && (permission === "denied" || permission === "unsupported") && (
+                <p role="alert" className="text-sm text-orange">
+                  {permission === "denied" ? a.notifyBlocked : a.notifyUnsupported}
+                </p>
+              )}
+              <Link
+                href={withLocale("/games/turing", locale)}
+                target="_blank"
+                className={`self-start rounded text-sm text-white/70 underline hover:text-white ${focusRing}`}
+              >
+                {a.openGame}
+              </Link>
             </section>
           </>
         )}
