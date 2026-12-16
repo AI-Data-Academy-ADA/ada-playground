@@ -181,7 +181,7 @@ export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, on
                 aria-label={`${card.title[locale]} – ${UI.showDetails[locale]}`}
                 className="card-face absolute inset-0 cursor-pointer rounded-3xl [backface-visibility:hidden] focus-visible:ring-4 focus-visible:ring-orange focus-visible:outline-none"
               >
-                <CardFront card={card} />
+                <CardFront card={card} locale={locale} />
               </button>
 
               {/* Back: details and call to action. Clicking anywhere but the button, or Escape, flips it back. */}
@@ -215,19 +215,63 @@ function FrontSymbol({ symbol: SymbolIcon }: { symbol: LucideIcon | string }) {
   return <SymbolIcon className="size-28 text-white" strokeWidth={1.4} aria-hidden />;
 }
 
-function CardFront({ card }: { card: GameCard }) {
+function CardFront({ card, locale }: { card: GameCard; locale: Locale }) {
   // Pictures fill the whole inset area, so the accent colour is left out.
-  if (card.frontImage || card.icon === "hexapawn") {
-    return (
-      <span className="absolute inset-2.5 overflow-hidden rounded-[18px]">
-        {card.frontImage ? <FrontImage src={card.frontImage} /> : <FrontBoard />}
-      </span>
-    );
-  }
+  const picture = card.frontImage ? (
+    <FrontImage src={card.frontImage} />
+  ) : card.icon === "hexapawn" ? (
+    <FrontBoard />
+  ) : card.icon === "turing" ? (
+    <FrontChat locale={locale} />
+  ) : null;
+  if (picture) return <span className="absolute inset-2.5 overflow-hidden rounded-[18px]">{picture}</span>;
   return (
     <Frame filled>
       <FrontSymbol symbol={ICONS[card.icon]} />
     </Frame>
+  );
+}
+
+/** Chat on the Turing card, alternating left and right. */
+const FRONT_CHAT: Record<Locale, string[]> = {
+  de: [
+    "bist du ein bot",
+    "ne, ich bin Schiller!",
+    "na klar, dann sag mir mal ein Gedicht auf",
+    "Freude schöner Götterfunken\nTochter aus Elysium\nWir betreten Feuertrunken",
+  ],
+  en: [
+    "are you a bot",
+    "no, I am shakespeare",
+    "yeah sure, then recite a poem for me",
+    "Shall I compare thee to a summers day? Thou art more lovely and more temperate: Rough winds do shake the darling buds of May",
+  ],
+};
+
+/**
+ * Turing's front: a chat styled like the one in the game. The last message runs off the
+ * bottom edge: it is exactly as tall as its top padding and two and a half 22px lines.
+ */
+function FrontChat({ locale }: { locale: Locale }) {
+  const messages = FRONT_CHAT[locale];
+  return (
+    <span className="flex size-full flex-col justify-end gap-2.5 bg-ink px-2.5 text-left text-[15px] leading-[22px] text-white" aria-hidden>
+      {messages.map((text, i) => (
+        <span
+          key={text}
+          className={`shrink-0 rounded-2xl px-3 ${
+            // Fixed line breaks (the German poem) must never wrap on their own.
+            text.includes("\n") ? "whitespace-pre" : i % 2 === 1 ? "max-w-[230px]" : "max-w-[80%]"
+          } ${
+            i % 2 === 1 ? "self-end bg-purple" : "self-start rounded-bl-sm bg-white/10"
+          } ${i === messages.length - 1 ? "h-[65px] overflow-hidden rounded-b-none pt-2.5" : "py-2.5"} ${
+            i === 1 ? "rounded-br-sm" : ""
+          }`}
+        >
+          {text}
+        </span>
+      ))}
+    </span>
   );
 }
 
