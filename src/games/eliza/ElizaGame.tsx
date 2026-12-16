@@ -12,14 +12,12 @@ import {
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { VT323 } from "next/font/google";
 import { toLocale, withLocale, type Locale } from "@/lib/i18n";
 import { Eliza, type TraceStep } from "./eliza";
 import { SCRIPT_DE } from "./scripts/de";
 import { SCRIPT_EN } from "./scripts/en";
+import { LOGO, terminalFont } from "./terminal";
 import { ELIZA_TEXTS } from "./translations";
-
-const terminalFont = VT323({ weight: "400", subsets: ["latin"] });
 
 /** From this width the help terminals float freely; below it they are folded into a dock. Tailwind's md. */
 const FLOATING_QUERY = "(min-width: 768px)";
@@ -70,13 +68,6 @@ function describeStep(step: TraceStep, t: Texts["trace"]): string {
 }
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const LOGO = `
-EEEEEE  LL      IIII  ZZZZZZZ   AAAAA
-EE      LL       II       ZZ   AA   AA
-EEEEE   LL       II     ZZZ    AAAAAAA
-EE      LL       II    ZZ      AA   AA
-EEEEEE  LLLLLL  IIII  ZZZZZZZ  AA   AA`.slice(1);
 
 export function ElizaGame() {
   const locale = toLocale(useSearchParams().get("lang"));

@@ -93,7 +93,8 @@
 
 /* ELIZA: an old green-phosphor terminal that fills the page. */
 .crt-screen,
-.crt-window {
+.crt-window,
+.crt-logo {
   --phosphor: #5cff8f;
   color: var(--phosphor);
   text-shadow:

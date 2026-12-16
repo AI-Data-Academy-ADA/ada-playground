@@ -25,6 +25,8 @@ export type GameCard = {
   topic: Localized; // short ML topic shown on the card face
   blurb: Localized; // one or two sentences
   icon: IconName;
+  /** Optional picture (path in /public) that fills the front of the card instead of the icon. */
+  frontImage?: string;
   /** Internal route ("/games/rps"), external URL, or null = not available yet. */
   href: string | null;
   /** Omitted = none ("Keine"): the card is left out when grouping by this facet. */
@@ -145,6 +147,7 @@ export const CARDS: GameCard[] = [
       en: "Build your own AI data center and keep an eye on power, water, cooling and CO₂. You can also download the game to play offline. The game is in German.",
     },
     icon: "datacenter",
+    frontImage: "/cards/data-center-tycoon.png",
     href: "/games/data-center-tycoon",
     hardware: "none",
   },

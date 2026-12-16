@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Bot, ChessPawn, CircleHelp, RotateCcw, Trophy } from "lucide-react";
+import { Bot, CircleHelp, RotateCcw, Trophy } from "lucide-react";
 import { GameHeader } from "@/components/GameHeader";
 import { toLocale } from "@/lib/i18n";
 import {
@@ -29,6 +29,7 @@ import {
 } from "./agent";
 import { BeliefsPanel } from "./BeliefsPanel";
 import { IntroDialog, type IntroDialogHandle } from "./IntroDialog";
+import { Pawn } from "./Pawn";
 import { HEXAPAWN_TEXTS } from "./translations";
 
 /** The agent opens its matchbox, then shows the drawn move, then plays it. */
@@ -306,18 +307,13 @@ export function HexapawnGame() {
                   id ? (
                     <motion.div
                       key={id}
-                      className="absolute grid size-1/3 place-items-center"
+                      className="absolute flex size-1/3 items-center justify-center"
                       initial={false}
                       animate={{ left: `${(colOf(i) * 100) / SIZE}%`, top: `${(rowOf(i) * 100) / SIZE}%`, opacity: 1 }}
                       exit={{ opacity: 0, scale: 0.6 }}
                       transition={reduceMotion ? { duration: 0 } : { type: "tween", ease: "easeOut", duration: 0.35 }}
                     >
-                      <ChessPawn
-                        className="size-3/5"
-                        strokeWidth={1.4}
-                        fill={id.startsWith("W") ? "#fff" : "#000"}
-                        color={id.startsWith("W") ? "#fff" : "#000"}
-                      />
+                      <Pawn side={id.startsWith("W") ? "W" : "B"} className="h-3/4" />
                     </motion.div>
                   ) : null,
                 )}

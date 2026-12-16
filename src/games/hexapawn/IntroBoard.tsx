@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ChessPawn } from "lucide-react";
+import { Pawn } from "./Pawn";
 
 /** A square on an example board: [column, row], row 0 at the top. */
 export type Square = readonly [number, number];
@@ -74,18 +74,13 @@ export function IntroBoard({
         return (
           <motion.span
             key={pawn.id}
-            className="absolute grid place-items-center"
+            className="absolute flex items-center justify-center"
             style={{ width: cell, height: cell }}
             initial={false}
             animate={{ left: c * cell, top: r * cell, opacity: captured(pawn) ? 0 : 1, scale: captured(pawn) ? 0.6 : 1 }}
             transition={reduceMotion ? { duration: 0 } : { type: "tween", ease: "easeOut", duration: 0.45 }}
           >
-            <ChessPawn
-              className="size-3/5"
-              strokeWidth={1.4}
-              fill={pawn.color === "W" ? "#fff" : "#000"}
-              color={pawn.color === "W" ? "#fff" : "#000"}
-            />
+            <Pawn side={pawn.color} className="h-3/4" />
           </motion.span>
         );
       })}

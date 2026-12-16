@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
@@ -32,14 +33,16 @@ import {
   type Hardware,
   type IconName,
 } from "@/content/cards";
+import { LOGO, terminalFont } from "@/games/eliza/terminal";
+import { Pawn } from "@/games/hexapawn/Pawn";
 import { UI, withLocale, type Locale } from "@/lib/i18n";
 import { DEAL_DELAY, DEAL_STAGGER, DEAL_STAGGER_NARROW, DEAL_WIDE_FROM, DROP, FLIP, QUICK } from "@/lib/motion";
 
-/** Front-side symbols: an icon, or a string to show as a word instead. */
+/** Front-side symbols: an icon, or a string to show as green terminal ASCII art instead. */
 const ICONS: Record<IconName, LucideIcon | string> = {
   rps: Hand,
   hexapawn: ChessPawn,
-  eliza: "ELIZA",
+  eliza: LOGO,
   turing: Bot,
   image: Camera,
   spell: WandSparkles,
@@ -170,7 +173,7 @@ export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, on
               animate={{ rotateY: flipped ? 180 : 0 }}
               transition={reduceMotion ? { duration: 0 } : FLIP}
             >
-              {/* Front: only the symbol */}
+              {/* Front: only the symbol or picture */}
               <button
                 type="button"
                 onClick={onFlip}
@@ -178,9 +181,7 @@ export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, on
                 aria-label={`${card.title[locale]} – ${UI.showDetails[locale]}`}
                 className="card-face absolute inset-0 cursor-pointer rounded-3xl [backface-visibility:hidden] focus-visible:ring-4 focus-visible:ring-orange focus-visible:outline-none"
               >
-                <Frame filled>
-                  <FrontSymbol symbol={ICONS[card.icon]} />
-                </Frame>
+                <CardFront card={card} />
               </button>
 
               {/* Back: details and call to action. Clicking anywhere but the button, or Escape, flips it back. */}
@@ -206,12 +207,47 @@ export function PlayingCard({ card, locale, index, dealt, scale = 1, flipped, on
 function FrontSymbol({ symbol: SymbolIcon }: { symbol: LucideIcon | string }) {
   if (typeof SymbolIcon === "string") {
     return (
-      <span className="font-display text-5xl font-bold tracking-[0.08em] text-white" aria-hidden>
+      <span className={`${terminalFont.className} crt-logo text-left text-[15px] leading-[1.05] whitespace-pre`} aria-hidden>
         {SymbolIcon}
       </span>
     );
   }
   return <SymbolIcon className="size-28 text-white" strokeWidth={1.4} aria-hidden />;
+}
+
+function CardFront({ card }: { card: GameCard }) {
+  // Pictures fill the whole inset area, so the accent colour is left out.
+  if (card.frontImage || card.icon === "hexapawn") {
+    return (
+      <span className="absolute inset-2.5 overflow-hidden rounded-[18px]">
+        {card.frontImage ? <FrontImage src={card.frontImage} /> : <FrontBoard />}
+      </span>
+    );
+  }
+  return (
+    <Frame filled>
+      <FrontSymbol symbol={ICONS[card.icon]} />
+    </Frame>
+  );
+}
+
+/** A hexapawn position after one move each, from the top-left square: White can capture. */
+const FRONT_BOARD = "BB.W.B.WW";
+
+/** Hexapawn's front: the 3x3 board in the middle of a game. */
+function FrontBoard() {
+  return (
+    <span className="grid size-full grid-cols-3 grid-rows-3 bg-ink" aria-hidden>
+      {[...FRONT_BOARD].map((cell, i) => (
+        <span
+          key={i}
+          className={`flex min-h-0 items-center justify-center ${i % 2 === 1 ? "bg-white/15" : "bg-white/40"}`}
+        >
+          {cell !== "." && <Pawn side={cell as "W" | "B"} className="h-[70px]" />}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function Frame({ filled = false, children }: { filled?: boolean; children: React.ReactNode }) {
@@ -224,6 +260,11 @@ function Frame({ filled = false, children }: { filled?: boolean; children: React
       {children}
     </span>
   );
+}
+
+/** Picture that fills the front's inset area; decorative, the button carries the label. */
+function FrontImage({ src }: { src: string }) {
+  return <Image src={src} alt="" fill sizes="280px" draggable={false} className="object-cover" />;
 }
 
 function CardBack({ card, locale }: { card: GameCard; locale: Locale }) {
