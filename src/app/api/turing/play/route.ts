@@ -14,7 +14,7 @@ export async function GET() {
 }
 
 /**
- * { action: "queue" } starts searching, { action: "message", text }, { action: "guess", guess: "human" | "ai" },
+ * { action: "queue" } starts searching (admins can add human: true to only look for a human), { action: "message", text }, { action: "guess", guess: "human" | "ai" },
  * { action: "leave" } cancels the search, leaves the game or dismisses the result.
  */
 export async function POST(request: Request) {
@@ -26,7 +26,8 @@ export async function POST(request: Request) {
   switch (body.action) {
     case "queue": {
       if (ctx.access === "none") return fail("no-access", 403);
-      const error = enqueue(ctx.playerId, ctx.user?.id ?? null, ctx.code);
+      const target = ctx.access === "admin" && body.human === true ? "human" : undefined;
+      const error = enqueue(ctx.playerId, ctx.user?.id ?? null, ctx.code, target);
       if (error) return fail(error, 403);
       break;
     }

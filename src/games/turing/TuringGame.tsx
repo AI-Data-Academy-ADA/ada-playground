@@ -9,6 +9,7 @@ import { toLocale, withLocale, type Locale } from "@/lib/i18n";
 import { AccountMenu } from "./AccountMenu";
 import { ApiFailure, api } from "./api";
 import { TURING_TEXTS, type Texts } from "./translations";
+import { useNotifySetting, useWaitingPlayer } from "./waiting";
 import { RULES, type ChatMessage, type Kind, type MeResponse, type PlayResponse, type PlayView } from "./types";
 
 /* ---------- Clock ---------- */
@@ -147,6 +148,17 @@ export function TuringGame() {
     };
   }, [polling, playRequest]);
 
+  // Admins can be told when a player is searching for a human (setting on the admin page).
+  const notify = useNotifySetting();
+  const join = () => void act({ action: "queue", human: true });
+  const someoneWaiting = useWaitingPlayer({
+    active: notify && me?.access === "admin" && !!phase && !polling,
+    title: t.waiting.title,
+    body: t.waiting.body,
+    onJoin: join,
+    onAccessLost: () => void loadMe(),
+  });
+
   const now = useServerNow(offset);
 
   if (!me) {
@@ -194,6 +206,8 @@ export function TuringGame() {
     />
   );
 
+  const notice = someoneWaiting && <WaitingNotice t={t} onJoin={join} />;
+
   switch (play?.phase) {
     case "searching":
       return (
@@ -224,7 +238,7 @@ export function TuringGame() {
       return <Guess t={t} view={play} now={now} onGuess={(guess) => act({ action: "guess", guess })} />;
     case "result":
       return (
-        <Page locale={locale} t={t} action={accountMenu}>
+        <Page locale={locale} t={t} action={accountMenu} notice={notice}>
           <Result
             t={t}
             view={play}
@@ -236,13 +250,13 @@ export function TuringGame() {
       );
     case "aborted":
       return (
-        <Page locale={locale} t={t} action={accountMenu}>
+        <Page locale={locale} t={t} action={accountMenu} notice={notice}>
           <Aborted t={t} reason={play.reason} onAgain={() => act({ action: "queue" })} onBack={leave} />
         </Page>
       );
     default:
       return (
-        <Page locale={locale} t={t} action={accountMenu}>
+        <Page locale={locale} t={t} action={accountMenu} notice={notice}>
           <Lobby
             t={t}
             error={error}
@@ -255,12 +269,45 @@ export function TuringGame() {
 
 /* ---------- Layouts ---------- */
 
-/** Normal page with header: code entry, lobby, result. `action` goes top right (the account menu). */
-function Page({ locale, t, action, children }: { locale: Locale; t: Texts; action?: ReactNode; children: ReactNode }) {
+/**
+ * Normal page with header: code entry, lobby, result. `action` goes top right (the account menu),
+ * `notice` above the content.
+ */
+function Page({
+  locale,
+  t,
+  action,
+  notice,
+  children,
+}: {
+  locale: Locale;
+  t: Texts;
+  action?: ReactNode;
+  notice?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="tone-purple flex flex-1 flex-col">
       <GameHeader locale={locale} title={t.title} action={action} />
-      <main className="mx-auto w-full max-w-xl px-6 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-xl px-6 py-8">
+        <div role="status">{notice}</div>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+/** For admins: a player is searching for a human. */
+function WaitingNotice({ t, onJoin }: { t: Texts; onJoin: () => void }) {
+  return (
+    <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-purple bg-purple/10 px-5 py-4">
+      <div>
+        <p className="font-semibold text-white">{t.waiting.title}</p>
+        <p className="text-sm text-white/70">{t.waiting.body}</p>
+      </div>
+      <button type="button" onClick={onJoin} className={`cta rounded-xl px-5 py-2.5 font-semibold ${focusRing}`}>
+        {t.waiting.join}
+      </button>
     </div>
   );
 }
