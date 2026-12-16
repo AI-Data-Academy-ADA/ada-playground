@@ -8,6 +8,7 @@ const sans = Inter({ variable: "--font-inter", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "ADA Playground",
   description: "Spiele, die zeigen, wie Maschinen lernen.",
+  icons: { icon: { url: "/favicon.svg", type: "image/png" } },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
