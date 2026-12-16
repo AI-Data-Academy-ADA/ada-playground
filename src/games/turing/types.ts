@@ -66,6 +66,9 @@ export type MeResponse = {
 
 export type PlayResponse = { now: number; view: PlayView };
 
+/** For admins: since when a player has been searching for a human; null when nobody is. */
+export type WaitingResponse = { since: number | null };
+
 export type ApiError = { error: string };
 
 /** Error codes the API returns; the client translates them. */

@@ -1,8 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { RULES, type AbortReason, type ChatMessage, type Kind, type PlayView } from "@/games/turing/types";
-import { generateGuess, generateReply, randomOpener, randomPersona, type Persona } from "./ai";
+import { generateGuess, generateReply, randomOpener, randomPersona, randomSystemPrompt, type Persona } from "./ai";
 import * as db from "./db";
+import type { SystemPrompt } from "./prompts";
 
 /**
  * Matchmaking and running games, all in memory. Nothing of a chat is ever written to disk;
@@ -53,6 +54,8 @@ type Game = {
   kind: Kind;
   seats: [SeatInfo, SeatInfo];
   persona: Persona | null;
+  /** AI games: the system prompt the AI uses for the whole game. */
+  systemPrompt: SystemPrompt | null;
   /** Until then both players still see "searching". */
   revealAt: number;
   startsAt: number;
@@ -145,11 +148,13 @@ function createGame(kind: Kind, a: Ticket, b: Ticket | null, revealAt: number, r
     b ? seatOf(b) : { playerId: null, code: null, searchSince: 0 },
   ];
   const first: Seat = Math.random() < 0.5 ? 0 : 1;
+  const persona = kind === "ai" ? randomPersona() : null;
   const game: Game = {
     id: randomUUID(),
     kind,
     seats,
-    persona: kind === "ai" ? randomPersona() : null,
+    persona,
+    systemPrompt: persona && randomSystemPrompt(persona),
     revealAt,
     startsAt,
     endsAt: startsAt + RULES.roundMs,
@@ -216,8 +221,11 @@ function aiChance(code: string | null, playerId: string): number {
   return clamp(AI_SHARE + CHANCE_PER_GAME * missingAiGames);
 }
 
-/** Puts a player into the queue. The coin decides now whether they should meet a human or the AI. */
-export function enqueue(playerId: string, userId: number | null, code: string | null): "code-used-up" | null {
+/**
+ * Puts a player into the queue. The coin decides now whether they should meet a human or the AI,
+ * unless `target` is given (an admin joining a player who is waiting for a human).
+ */
+export function enqueue(playerId: string, userId: number | null, code: string | null, target?: Kind): "code-used-up" | null {
   tick();
   const current = currentGame(playerId);
   if (current && (current.status === "running" || current.status === "guessing")) return null; // already playing
@@ -230,11 +238,26 @@ export function enqueue(playerId: string, userId: number | null, code: string | 
   state.tickets.set(playerId, {
     playerId,
     code,
-    target: Math.random() < aiChance(code, playerId) ? "ai" : "human",
+    target: target ?? (Math.random() < aiChance(code, playerId) ? "ai" : "human"),
     since: now,
     revealAt: now + randomBetween(RULES.searchMinMs, RULES.searchMaxMs),
   });
   return null;
+}
+
+/** Players meant for a human who are still without an opponent, oldest first. */
+const waitingTickets = (now: number) =>
+  [...state.tickets.values()].filter((t) => t.target === "human" && now < t.revealAt).sort((a, b) => a.since - b.since);
+
+/**
+ * Since when another player has been searching for a human without finding one; null when nobody is.
+ * Also null while `playerId` is searching or playing themselves (maybe in another tab).
+ */
+export function waitingForHuman(playerId: string): number | null {
+  tick();
+  const status = currentGame(playerId)?.status;
+  if (state.tickets.has(playerId) || status === "running" || status === "guessing") return null;
+  return waitingTickets(Date.now())[0]?.since ?? null;
 }
 
 function matchmake(now: number) {
@@ -245,9 +268,7 @@ function matchmake(now: number) {
   }
 
   // Pair humans who are still searching, oldest first.
-  const waiting = [...state.tickets.values()]
-    .filter((t) => t.target === "human" && now < t.revealAt)
-    .sort((a, b) => a.since - b.since);
+  const waiting = waitingTickets(now);
   for (let i = 0; i + 1 < waiting.length; i += 2) {
     const [a, b] = [waiting[i], waiting[i + 1]];
     createGame("human", a, b, Math.max(a.revealAt, b.revealAt));
@@ -317,6 +338,7 @@ function startAiTurn(game: Game, aiSeat: Seat) {
     game.messages.length === 0
       ? Promise.resolve(randomOpener())
       : generateReply(
+          game.systemPrompt!,
           game.persona!,
           game.messages.map((m) => ({ fromAi: m.seat === aiSeat, text: m.text })),
         ).then((text) => {
