@@ -48,6 +48,7 @@ export const CARDS: GameCard[] = [
       en: "Teach an agent how to win at rock paper scissors.",
     },
     icon: "rps",
+    frontImage: "/cards/rps.png",
     href: "/games/rps",
     mlType: "reinforcement",
     dataInput: "game-moves",
